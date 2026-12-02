@@ -7,7 +7,7 @@ import streamlit as st
 from assistant_donnees import creer_equipe, traiter_question
 
 
-VERSION_APPLICATION = "1.1"
+VERSION_APPLICATION = "1.2"
 
 st.set_page_config(
     page_title="Data'Explorer",
@@ -37,9 +37,27 @@ if "historique_affiche" not in st.session_state:
     st.session_state.historique_affiche = []
 if "historique_equipe" not in st.session_state:
     st.session_state.historique_equipe = []
+if "statistiques" not in st.session_state:
+    st.session_state.statistiques = {
+        "questions": 0,
+        "bloquees": 0,
+        "temps_total": 0.0,
+    }
 
 st.markdown('<div class="main-title">📊 Data\'Explorer</div>', unsafe_allow_html=True)
 st.markdown('<div class="subtitle">Explorez les données publiques françaises avec une équipe d’agents</div>', unsafe_allow_html=True)
+
+col1, col2, col3, col4 = st.columns(4)
+stats = st.session_state.statistiques
+with col1:
+    st.metric("Questions", stats["questions"])
+with col2:
+    st.metric("Garde-fous", stats["bloquees"])
+with col3:
+    temps_moyen = stats["temps_total"] / stats["questions"] if stats["questions"] else 0
+    st.metric("Temps moyen", f"{temps_moyen:.1f} s")
+with col4:
+    st.metric("Agents", "4")
 
 with st.sidebar:
     st.header("Paramètres")
@@ -55,6 +73,11 @@ with st.sidebar:
         st.error("Clé API NVIDIA absente")
     st.caption(f"Modèle : `{modele}`")
     st.caption(f"Interface Data'Explorer — version {VERSION_APPLICATION}")
+    st.markdown("### RAG")
+    if os.getenv("RAG_CROSS_ENCODER", "true").lower() == "true":
+        st.success("Cross-Encoder + FAISS actif")
+    else:
+        st.info("Mode FAISS seul")
 
     st.divider()
     st.subheader("Questions de démonstration")
@@ -73,9 +96,10 @@ with st.sidebar:
     if st.button("Effacer la conversation", use_container_width=True):
         st.session_state.historique_affiche = []
         st.session_state.historique_equipe = []
+        st.session_state.statistiques = {"questions": 0, "bloquees": 0, "temps_total": 0.0}
         st.rerun()
 
-st.markdown('<div class="source-card">🔒 L’outil traite uniquement des données publiques et applique des garde-fous contre les urgences, injections et données personnelles.</div>', unsafe_allow_html=True)
+st.markdown('<div class="source-card"><b>Pipeline :</b> Méthodologue → Chercheur → Analyste → Rédacteur &nbsp;&nbsp; | &nbsp;&nbsp; RAG FAISS / Cross-Encoder &nbsp;&nbsp; | &nbsp;&nbsp; Garde-fous actifs</div>', unsafe_allow_html=True)
 
 for role, contenu in st.session_state.historique_affiche:
     with st.chat_message(role):
@@ -110,6 +134,14 @@ if question:
             else:
                 st.markdown(resultat["reponse"])
 
+                meta1, meta2, meta3 = st.columns(3)
+                with meta1:
+                    st.caption(f"⏱️ {resultat.get('duree_secondes', 0):.2f} s")
+                with meta2:
+                    st.caption(f"🔎 {resultat.get('mode_rag', 'RAG')}")
+                with meta3:
+                    st.caption("🛡️ Garde-fous actifs")
+
                 if resultat["tokens"]:
                     st.caption(f"Consommation de cette réponse : {resultat['tokens']} tokens")
 
@@ -129,6 +161,11 @@ if question:
         st.session_state.historique_affiche.append(("user", question))
         st.session_state.historique_affiche.append(("assistant", reponse_affichee))
         st.session_state.historique_equipe.append((question, reponse_affichee))
+
+        st.session_state.statistiques["questions"] += 1
+        st.session_state.statistiques["temps_total"] += resultat.get("duree_secondes", 0)
+        if resultat["bloquee"]:
+            st.session_state.statistiques["bloquees"] += 1
 
 st.divider()
 st.caption("Data'Explorer · données publiques · garde-fous actifs")

@@ -227,3 +227,7 @@ RAG_CROSS_ENCODER=false
 ```
 
 ---
+
+## Tableau de bord de l’interface
+
+L’interface affiche le pipeline des quatre agents, le nombre de questions, les blocages, le temps moyen, le modèle NVIDIA, l’état du RAG et la durée de chaque réponse.

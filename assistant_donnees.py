@@ -25,6 +25,7 @@ Questions de démonstration : voir README.md.
 """
 
 import os
+import time
 from datetime import date
 from typing import Literal, Optional
 
@@ -315,6 +316,8 @@ def traiter_question(equipe, question, historique):
     Retourne un dictionnaire utilisable aussi bien par le terminal que par une interface web.
     """
     question = normaliser_question(question)
+    debut = time.perf_counter()
+    mode_rag = "Cross-Encoder + FAISS" if os.getenv("RAG_CROSS_ENCODER", "true").lower() == "true" else "FAISS"
     reponse_fixe, raison = controler_entree(question)
     if reponse_fixe:
         return {
@@ -323,6 +326,8 @@ def traiter_question(equipe, question, historique):
             "bloquee": True,
             "raison": raison,
             "donnees_masquees": [],
+            "duree_secondes": round(time.perf_counter() - debut, 2),
+            "mode_rag": mode_rag,
         }
 
     question, trouvees = masquer_donnees_personnelles(question)
@@ -345,6 +350,8 @@ def traiter_question(equipe, question, historique):
             "raison": "erreur",
             "donnees_masquees": trouvees,
             "erreur_detail": erreur_detail,
+            "duree_secondes": round(time.perf_counter() - debut, 2),
+            "mode_rag": mode_rag,
         }
 
     return {
@@ -353,6 +360,8 @@ def traiter_question(equipe, question, historique):
         "bloquee": False,
         "raison": None,
         "donnees_masquees": trouvees,
+        "duree_secondes": round(time.perf_counter() - debut, 2),
+        "mode_rag": mode_rag,
     }
 
 
