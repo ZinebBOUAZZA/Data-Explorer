@@ -89,6 +89,7 @@ if question:
     else:
         with st.chat_message("user"):
             st.markdown(question)
+            st.caption(f"Question de {len(question)} caractères")
 
         os.environ["DATAEXPLORER_UI_EXPORT"] = "true" if autoriser_export else "false"
 
