@@ -197,3 +197,14 @@ Questions testées, dans cet ordre (environ 40 à 60 secondes par question) :
 | `test_garde_fous.py` | Tests des garde-fous et des outils, sans LLM |
 | `documents/` | Corpus fictif de la cellule |
 | `exports/` | Rapports exportés (créé à la première validation) |
+
+## Travail à plusieurs
+
+Consultez [`CONTRIBUTING.md`](CONTRIBUTING.md) pour le fonctionnement recommandé en équipe : branches, Pull Requests, tests avant commit et attribution des modifications.
+
+Chaque coéquipier doit :
+
+1. configurer son identité Git avec son nom et son adresse GitHub ;
+2. travailler sur une branche dédiée ;
+3. ouvrir une Pull Request vers `main` ;
+4. ne jamais committer le fichier `.env` ni une clé API.
