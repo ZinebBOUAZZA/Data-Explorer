@@ -49,7 +49,10 @@ with st.sidebar:
     cle_configuree = bool(os.getenv("NVIDIA_API_KEY") and os.getenv("NVIDIA_API_KEY") != "nvapi-xxx")
     modele = os.getenv("NVIDIA_MODEL", "mistralai/mistral-large-4-1t-a52b")
     st.markdown("### Configuration")
-    st.success("API NVIDIA configurée") if cle_configuree else st.error("Clé API NVIDIA absente")
+    if cle_configuree:
+        st.success("API NVIDIA configurée")
+    else:
+        st.error("Clé API NVIDIA absente")
     st.caption(f"Modèle : `{modele}`")
     st.caption(f"Interface Data'Explorer — version {VERSION_APPLICATION}")
 
