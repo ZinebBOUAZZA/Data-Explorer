@@ -297,6 +297,11 @@ def creer_equipe():
     )
 
 
+def normaliser_question(question):
+    """Nettoie les espaces multiples sans modifier le sens de la question."""
+    return " ".join(question.split())
+
+
 def formater_historique(historique):
     """Met en forme les derniers échanges pour la description de la première tâche."""
     if not historique:
