@@ -21,6 +21,8 @@ s'il n'existe pas encore (dossier index_faiss/).
 import json
 import os
 import re
+import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -197,21 +199,42 @@ _index, _morceaux = None, None   # index chargé une seule fois, au premier appe
 _reranker = None
 
 
-def charger_reranker():
-    """Charge une seule fois le Cross-Encoder, uniquement si RAG_CROSS_ENCODER=true."""
-    global _reranker
-    if _reranker is None:
-        try:
-            from sentence_transformers import CrossEncoder
-        except ImportError:
-            raise SystemExit(
-                "Le reranking est activé mais les dépendances optionnelles ne sont pas installées. "
-                "Lancez : uv pip install --python .venv/bin/python -r requirements-reranker.txt"
-            ) from None
+def scores_cross_encoder(question, textes):
+    """Calcule les scores dans un processus isolé pour éviter les conflits OpenMP macOS."""
+    modele = os.getenv("RAG_CROSS_ENCODER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+    code = (
+        "import json,sys; "
+        "from sentence_transformers import CrossEncoder; "
+        "payload=json.load(sys.stdin); "
+        "modele=CrossEncoder(payload['modele']); "
+        "scores=modele.predict([(payload['question'], texte) for texte in payload['textes']]); "
+        "print(json.dumps([float(score) for score in scores]))"
+    )
+    payload = json.dumps({"modele": modele, "question": question, "textes": textes})
 
-        modele = os.getenv("RAG_CROSS_ENCODER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
-        _reranker = CrossEncoder(modele)
-    return _reranker
+    try:
+        resultat = subprocess.run(
+            [sys.executable, "-c", code],
+            input=payload,
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+    except FileNotFoundError:
+        raise SystemExit("Python est introuvable pour lancer le reranking Cross-Encoder.") from None
+
+    if resultat.returncode != 0:
+        erreur = (resultat.stderr or resultat.stdout or "Erreur inconnue").strip()
+        raise SystemExit(
+            "Le reranking Cross-Encoder a échoué. Vérifiez les dépendances et la connexion au modèle. "
+            f"Détail : {erreur[:500]}"
+        ) from None
+
+    try:
+        return json.loads(resultat.stdout.strip())
+    except json.JSONDecodeError:
+        raise SystemExit("Le reranking Cross-Encoder n'a pas renvoyé de scores JSON valides.") from None
 
 
 def rechercher(question, k=3):
@@ -238,10 +261,9 @@ def rechercher(question, k=3):
     ]
 
     if reranking_actif:
-        reranker = charger_reranker()
-        scores_rerank = reranker.predict(
-            [(question, candidat["texte"])
-             for candidat in candidats]
+        scores_rerank = scores_cross_encoder(
+            question,
+            [candidat["texte"] for candidat in candidats],
         )
         candidats = [
             {**candidat, "score": round(float(score), 3)}
