@@ -370,6 +370,9 @@ def main():
             break
         if not question:
             continue
+        if len(question) > 1000:
+            print("   ⚠️  Limite : veuillez poser une question de moins de 1000 caractères.\n")
+            continue
 
         # --- Garde-fous d'entrée : aucun appel au LLM si le message est bloqué ---
         reponse_fixe, raison = controler_entree(question)
