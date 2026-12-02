@@ -3,9 +3,9 @@
 Mini-projet du cours *Systèmes multi-agents et LLM* (M2 MIAS), construit sur le squelette de
 l'étape 09 du cours (`COURS_M2_MIAS_SMA/09_CREWAI_SMA`).
 
-**Sujet :** exploration de données publiques. L'utilisateur pose une question en français
-(« Combien de pharmacies par département en Île-de-France ? ») ; une équipe CrewAI trouve le bon
-jeu de données sur data.gouv.fr, calcule les chiffres, et répond avec ses sources et ses précautions de lecture.
+**Sujet :** exploration générale de données publiques. L'utilisateur pose une question en français
+(par exemple « Combien de pharmacies par département en Île-de-France ? » ou « Combien de logements sociaux par commune ? ») ; une équipe CrewAI trouve le bon
+jeu de données sur data.gouv.fr, vérifie sa couverture géographique et ses colonnes, calcule les chiffres quand c'est possible, puis répond avec ses sources et ses précautions de lecture.
 
 **Contexte fictif :** l'assistant est celui de la *Cellule Data Santé de Valmont*, une organisation
 inventée. Son guide interne (le corpus du RAG) est entièrement rédigé par le groupe.

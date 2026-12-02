@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 from assistant_donnees import normaliser_question, traiter_question
 from garde_fous import controler_entree, masquer_donnees_personnelles, verifier_reponse
-from outils_donnees import agreger, chercher, decrire, lister
+from outils_donnees import agreger, chercher, classer_colonnes, decrire, lister
 
 # Fichier de démonstration : « Carte des pharmacies d'Île-de-France » (Région Île-de-France)
 JEU_PHARMACIES = "595917a8a3a7291dd09c8092"
@@ -60,6 +60,13 @@ ok, msg = verifier_reponse(sortie("Appelez la pharmacie au 01 42 61 03 07, sourc
 verifier("Réponse avec téléphone refusée", not ok, msg[:60])
 ok, _ = verifier_reponse(sortie("Je n'ai trouvé aucun jeu de données sur ce sujet."))
 verifier("Absence de données acceptée", ok)
+
+print("\n=== Détection générique des colonnes ===")
+colonnes = classer_colonnes({"libelle_departement": "str", "nombre_pharmacies": "int", "annee": "int"})
+verifier("Colonne département détectée", "libelle_departement" in colonnes["colonnes_territoriales"])
+verifier("Colonne numérique détectée", "nombre_pharmacies" in colonnes["colonnes_numeriques"])
+colonnes_sans_geographie = classer_colonnes({"nombre_pdc": "str", "annee": "int"})
+verifier("Fichier sans territoire refusé géographiquement", not colonnes_sans_geographie["evaluable_geographiquement"])
 
 print("\n=== Outils du groupe (API data.gouv.fr) ===")
 jeux = chercher("pharmacies")

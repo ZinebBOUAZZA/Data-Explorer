@@ -51,6 +51,11 @@ RE_COLONNE = re.compile(r"^[\w\- .']{1,80}$")
 
 # Colonnes dont les valeurs ne sont jamais montrées au modèle dans les exemples
 RE_COLONNE_SENSIBLE = re.compile(r"tel|phone|fax|telecopie|mail|courriel|nom_?usage|prenom", re.I)
+RE_COLONNE_TERRITOIRE = re.compile(
+    r"departement|département|region|région|commune|code_?(dep|com|geo)|territoire|ville|zone|academie|académie",
+    re.I,
+)
+RE_TYPE_NUMERIQUE = re.compile(r"int|float|decimal|number|double", re.I)
 
 
 def en_texte(resultat):
@@ -94,10 +99,12 @@ def decrire(resource_id):
          for col, val in ligne.items() if col != "__id"}
         for ligne in apercu.get("data", [])
     ]
+    colonnes_types = {nom: info.get("python_type") for nom, info in colonnes.items()}
     return {
         "resource_id": resource_id,
         "nombre_de_lignes": apercu.get("meta", {}).get("total"),
-        "colonnes": {nom: info.get("python_type") for nom, info in colonnes.items()},
+        "colonnes": colonnes_types,
+        **classer_colonnes(colonnes_types),
         "exemples": exemples,
     }
 
@@ -183,12 +190,14 @@ def lister(dataset_id):
     jeu = _appeler(f"{API_CATALOGUE}/datasets/{dataset_id}/")
     if "erreur" in jeu:
         return jeu
+    ressources = [{"resource_id": r["id"], "titre": r["title"], "format": r.get("format")}
+                  for r in jeu.get("resources", [])]
+    ressources.sort(key=lambda r: str(r.get("format") or "").lower() not in {"csv", "xlsx", "xls"})
     return {
         "titre": jeu.get("title"),
         "url": jeu.get("page"),
-        "mise_a_jour": (jeu.get("last_update") or "")[:10],
-        "ressources": [{"resource_id": r["id"], "titre": r["title"], "format": r.get("format")}
-                       for r in jeu.get("resources", [])],
+        "mise_a_jour": (jeu.get("last_update") or "" )[:10],
+        "ressources": ressources,
     }
 
 
@@ -206,6 +215,19 @@ def exporter(titre, contenu):
         encoding="utf-8",
     )
     return {"confirmation": f"Rapport enregistré : exports/{fichier.name}"}
+
+
+def classer_colonnes(colonnes):
+    """Repère les colonnes utiles à une agrégation géographique sans connaître le domaine."""
+    territoriales = [nom for nom, type_col in colonnes.items()
+                     if RE_COLONNE_TERRITOIRE.search(nom)]
+    numeriques = [nom for nom, type_col in colonnes.items()
+                  if RE_TYPE_NUMERIQUE.search(str(type_col))]
+    return {
+        "colonnes_territoriales": territoriales,
+        "colonnes_numeriques": numeriques,
+        "evaluable_geographiquement": bool(territoriales),
+    }
 
 
 # =============================================================================

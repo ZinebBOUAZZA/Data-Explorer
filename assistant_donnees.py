@@ -67,7 +67,7 @@ class PlanRecherche(BaseModel):
                     "sans recherche de données")
     mots_cles: list[str] = Field(default_factory=list,
                                  description="1 à 3 requêtes courtes pour data.gouv.fr, la première incluant "
-                                             "le territoire s'il est précisé (ex. « pharmacies Île-de-France »)")
+                                             "le territoire s'il est précisé (ex. « bornes recharge Île-de-France »)")
     zone: Optional[str] = Field(None, description="Territoire concerné, null si non précisé")
     indicateur: Optional[str] = Field(None, description="Ce qu'il faut compter ou mesurer")
     precautions: list[str] = Field(default_factory=list,
@@ -239,11 +239,13 @@ cadrage = Task(
 
 recherche = Task(
     description=(
-        "À partir du plan de recherche, trouve sur data.gouv.fr les jeux de données pertinents "
-        "(3 au maximum), en commençant par la première requête du plan. Si des chiffres sont demandés, "
-        "retiens le fichier CSV du jeu de données le plus adapté : organisation officielle, couverture "
-        "géographique correspondant à la question, mise à jour la plus récente. Pour obtenir l'identifiant "
-        "du fichier, liste les ressources de ce jeu de données. "
+        "À partir du plan de recherche, trouve sur data.gouv.fr les jeux de données pertinents à tous les domaines publics "
+        "(transport, logement, éducation, environnement, santé, population…) (3 au maximum), en commençant par la "
+        "première requête du plan. Si des chiffres sont demandés, retiens uniquement un fichier CSV/XLSX dont la "
+        "couverture géographique correspond exactement à la question, avec les colonnes territoire et mesure nécessaires. "
+        "Ne retiens pas un jeu local, régional ou municipal lorsque la question porte sur plusieurs départements ou sur la France. "
+        "Si aucune ressource exploitable n'est identifiée, rends ressource = null et explique clairement pourquoi. "
+        "Pour obtenir l'identifiant du fichier, liste les ressources du jeu de données. "
         "Si le type de demande est « methodologie », ne lance aucune recherche et rends une liste vide."
     ),
     expected_output="Les jeux de données trouvés, le fichier retenu et un court commentaire.",
@@ -256,8 +258,13 @@ analyse = Task(
     description=(
         "Demande de l'utilisateur : « {question} ».\n"
         "Si un fichier a été retenu par le chercheur et que la demande porte sur un nombre, un total, une "
-        "moyenne ou un classement : décris le fichier avec decrire_ressource, puis calcule l'agrégat avec "
-        "agreger_ressource, en utilisant les noms exacts des colonnes. Si un essai échoue, corrige les "
+        "moyenne ou un classement : décris le fichier avec decrire_ressource. Vérifie que le résultat indique "
+        "evaluable_geographiquement=true et qu'une colonne numérique existe pour les opérations sauf le comptage. "
+        "Pour un comptage par territoire, utilise uniquement une colonne territoriale correspondante. "
+        "Si aucune colonne territoriale ou numérique adaptée n'existe, ne calcule rien et indique exactement "
+        "« Pas d'analyse possible : fichier incomplet ou couverture géographique insuffisante. » "
+        "Sinon, calcule l'agrégat avec agreger_ressource en utilisant les noms exacts des colonnes. "
+        "Si un essai échoue, corrige les "
         "arguments une fois. Sinon (aucun fichier, ou simple recherche de données ou question de méthode), "
         "écris seulement « Pas d'analyse nécessaire. »"
     ),
