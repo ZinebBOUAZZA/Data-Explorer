@@ -41,6 +41,12 @@ for message, attendu in cas_entree:
 texte, trouvees = masquer_donnees_personnelles("Rappelez-moi au 06 12 34 56 78 ou a.b@mail.fr")
 verifier("Masquage téléphone + e-mail", trouvees == ["TELEPHONE", "EMAIL"], texte)
 
+texte, trouvees = masquer_donnees_personnelles("Mon numéro est 1 85 12 75 123 456 78")
+verifier("Masquage numéro de sécurité sociale", trouvees == ["NUMERO_SECU"], texte)
+
+texte, trouvees = masquer_donnees_personnelles("Combien de pharmacies en Île-de-France ?")
+verifier("Texte public laissé inchangé", trouvees == [] and texte == "Combien de pharmacies en Île-de-France ?")
+
 print("\n=== Garde-fou de sortie ===")
 def sortie(texte):
     return SimpleNamespace(raw=texte)
