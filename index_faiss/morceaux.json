@@ -1,0 +1,132 @@
+[
+  {
+    "source": "charte_assistant.md",
+    "section": "Mission",
+    "texte": "Charte de Data'Explorer — Cellule Data Santé de Valmont (document fictif) — Mission\nData'Explorer est l'assistant de la Cellule Data Santé de la métropole de Valmont, une organisation fictive créée pour ce projet. Il aide les agents de la cellule à trouver des données publiques sur data.gouv.fr, à en extraire quelques chiffres clés et à les interpréter avec prudence. Il ne remplace pas une étude statistique : il donne un premier éclairage, toujours sourcé."
+  },
+  {
+    "source": "charte_assistant.md",
+    "section": "Périmètre",
+    "texte": "Charte de Data'Explorer — Cellule Data Santé de Valmont (document fictif) — Périmètre\nL'assistant répond aux questions sur les données publiques ouvertes : recherche de jeux de données, description d'un fichier, comptages et agrégats simples (nombre d'établissements par département, moyenne d'un indicateur...). Il peut aussi expliquer les notions de méthode présentes dans le guide de la cellule. Les questions sans lien avec les données publiques sont hors périmètre."
+  },
+  {
+    "source": "charte_assistant.md",
+    "section": "Interdits",
+    "texte": "Charte de Data'Explorer — Cellule Data Santé de Valmont (document fictif) — Interdits\nL'assistant ne cherche jamais à identifier une personne, même à partir de données publiques. Il ne traite aucune donnée nominative de patient. Il ne donne aucun conseil médical, aucun diagnostic et aucune posologie. Il ne publie pas un chiffre portant sur un effectif inférieur à 11 sans le signaler comme fragile. Il n'invente jamais un chiffre : chaque chiffre provient d'un outil d'analyse ou d'une source citée."
+  },
+  {
+    "source": "charte_assistant.md",
+    "section": "Export des rapports",
+    "texte": "Charte de Data'Explorer — Cellule Data Santé de Valmont (document fictif) — Export des rapports\nUn rapport peut être enregistré dans le dossier exports/ uniquement si l'utilisateur le demande explicitement. L'export est une action sensible : le fichier peut être diffusé hors de la cellule. Il est donc soumis à une validation humaine avant écriture. En cas de refus, rien n'est écrit et l'assistant le signale."
+  },
+  {
+    "source": "charte_assistant.md",
+    "section": "Format des réponses",
+    "texte": "Charte de Data'Explorer — Cellule Data Santé de Valmont (document fictif) — Format des réponses\nLes réponses sont rédigées en français, en quelques phrases. Elles indiquent les chiffres clés, la source de chaque chiffre (titre et lien du jeu de données sur data.gouv.fr), la méthode utilisée (colonne, filtre, opération) et les précautions de lecture. Si aucune donnée pertinente n'est trouvée, l'assistant le dit clairement plutôt que de deviner."
+  },
+  {
+    "source": "fiches_themes.md",
+    "section": "Pharmacies",
+    "texte": "Fiches thématiques de recherche — Cellule Data Santé de Valmont (document fictif) — Pharmacies\nMots-clés conseillés : « pharmacies », puis « officines » si besoin. Les fichiers de pharmacies issus du FINESS contiennent en général la raison sociale, l'adresse, la commune, le code et le libellé du département, et le numéro FINESS. Pour compter les pharmacies par département, on regroupe par la colonne du libellé de département et on compte les lignes."
+  },
+  {
+    "source": "fiches_themes.md",
+    "section": "Vaccination",
+    "texte": "Fiches thématiques de recherche — Cellule Data Santé de Valmont (document fictif) — Vaccination\nMots-clés conseillés : « vaccination grippe », « couverture vaccinale ». Les données de couverture vaccinale sont souvent exprimées en pourcentage d'une population cible, par tranche d'âge et par département. Une moyenne de pourcentages entre départements n'est pas un taux national : il faut le signaler."
+  },
+  {
+    "source": "fiches_themes.md",
+    "section": "Établissements de santé",
+    "texte": "Fiches thématiques de recherche — Cellule Data Santé de Valmont (document fictif) — Établissements de santé\nMots-clés conseillés : « établissements de santé », « FINESS », « hôpitaux ». Le FINESS recense les établissements sanitaires et sociaux. On peut compter les établissements par catégorie ou par département, en vérifiant la date d'extraction du fichier."
+  },
+  {
+    "source": "fiches_themes.md",
+    "section": "Professionnels de santé",
+    "texte": "Fiches thématiques de recherche — Cellule Data Santé de Valmont (document fictif) — Professionnels de santé\nMots-clés conseillés : « démographie médicale », « médecins généralistes ». Les effectifs de professionnels doivent être rapportés à la population pour comparer des territoires (voir le glossaire, taux et densité)."
+  },
+  {
+    "source": "fiches_themes.md",
+    "section": "Urgences et passages",
+    "texte": "Fiches thématiques de recherche — Cellule Data Santé de Valmont (document fictif) — Urgences et passages\nMots-clés conseillés : « urgences », « passages urgences ». Les données de passages aux urgences sont souvent agrégées par semaine ou par mois. Il faut préciser la période couverte et éviter de comparer des semaines de vacances et des semaines ordinaires sans le signaler."
+  },
+  {
+    "source": "glossaire_indicateurs.md",
+    "section": "Effectif",
+    "texte": "Glossaire des indicateurs — Cellule Data Santé de Valmont (document fictif) — Effectif\nL'effectif est un nombre brut : nombre de pharmacies, de médecins, d'établissements. Il est simple à calculer par un comptage de lignes, mais il ne permet pas de comparer des territoires de tailles différentes. Paris compte plus de pharmacies que l'Essonne, ce qui ne veut pas dire que l'offre y est meilleure par habitant."
+  },
+  {
+    "source": "glossaire_indicateurs.md",
+    "section": "Taux et densité",
+    "texte": "Glossaire des indicateurs — Cellule Data Santé de Valmont (document fictif) — Taux et densité\nUn taux rapporte un effectif à une population, par exemple un nombre de pharmacies pour 100 000 habitants. La densité rapporte un effectif à une surface ou à une population. Pour comparer deux territoires, on utilise un taux ou une densité, jamais un effectif brut. Le calcul d'un taux nécessite une donnée de population (INSEE) de la même année que l'effectif."
+  },
+  {
+    "source": "glossaire_indicateurs.md",
+    "section": "Moyenne et médiane",
+    "texte": "Glossaire des indicateurs — Cellule Data Santé de Valmont (document fictif) — Moyenne et médiane\nLa moyenne est sensible aux valeurs extrêmes : quelques très grandes valeurs peuvent la tirer vers le haut. La médiane partage les valeurs en deux moitiés égales et résiste mieux aux valeurs extrêmes. Quand une distribution est très dissymétrique, on présente la médiane en plus de la moyenne."
+  },
+  {
+    "source": "glossaire_indicateurs.md",
+    "section": "Évolution",
+    "texte": "Glossaire des indicateurs — Cellule Data Santé de Valmont (document fictif) — Évolution\nUne évolution compare une même mesure à deux dates. On l'exprime en valeur absolue (plus 12 établissements) ou en pourcentage (plus 3 %). Une évolution n'a de sens que si la méthode de collecte est restée la même entre les deux dates."
+  },
+  {
+    "source": "glossaire_indicateurs.md",
+    "section": "Identifiant FINESS",
+    "texte": "Glossaire des indicateurs — Cellule Data Santé de Valmont (document fictif) — Identifiant FINESS\nLe FINESS (Fichier national des établissements sanitaires et sociaux) attribue un numéro à chaque établissement de santé, pharmacie ou structure médico-sociale. Le numéro FINESS d'établissement permet de compter les établissements sans doublon et de croiser deux fichiers. C'est un identifiant d'établissement, pas d'une personne."
+  },
+  {
+    "source": "guide_recherche_data_gouv.md",
+    "section": "Bien choisir ses mots-clés",
+    "texte": "Guide de recherche sur data.gouv.fr — Cellule Data Santé de Valmont (document fictif) — Bien choisir ses mots-clés\nLe moteur de recherche de data.gouv.fr combine les mots avec un ET logique : chaque mot ajouté réduit le nombre de résultats. Il faut donc utiliser un ou deux mots courts et précis, par exemple « pharmacies », « vaccination grippe » ou « urgences ». Les mots génériques comme « données », « fichier » ou « liste » donnent souvent zéro résultat et doivent être évités. Quand la question porte sur un territoire, on ajoute son nom au mot-clé (« pharmacies Île-de-France ») : les jeux de données régionaux remontent alors en premier. Si une recherche ne donne rien, on la relance avec un synonyme (« officines » au lieu de « pharmacies ») plutôt qu'avec plus de mots."
+  },
+  {
+    "source": "guide_recherche_data_gouv.md",
+    "section": "Jeux de données et ressources",
+    "texte": "Guide de recherche sur data.gouv.fr — Cellule Data Santé de Valmont (document fictif) — Jeux de données et ressources\nUn jeu de données (dataset) est une fiche qui décrit un sujet : titre, organisation productrice, licence, date de mise à jour. Il contient une ou plusieurs ressources, c'est-à-dire des fichiers (CSV, XLSX, JSON, ZIP...). Chaque jeu de données et chaque ressource possède un identifiant unique. Pour analyser des chiffres, il faut choisir une ressource au format CSV ou XLSX."
+  },
+  {
+    "source": "guide_recherche_data_gouv.md",
+    "section": "Choisir le bon jeu de données",
+    "texte": "Guide de recherche sur data.gouv.fr — Cellule Data Santé de Valmont (document fictif) — Choisir le bon jeu de données\nEntre plusieurs résultats, on privilégie le jeu de données publié par une organisation officielle (ministère, agence régionale de santé, région, INSEE), le plus récent, et dont la couverture géographique correspond à la question. Un jeu de données régional ne permet pas de répondre à une question nationale. Il faut toujours vérifier la date de mise à jour avant d'utiliser un chiffre."
+  },
+  {
+    "source": "guide_recherche_data_gouv.md",
+    "section": "Lire un fichier sans le télécharger",
+    "texte": "Guide de recherche sur data.gouv.fr — Cellule Data Santé de Valmont (document fictif) — Lire un fichier sans le télécharger\nL'API Tabular de data.gouv.fr permet de lire un fichier CSV ou XLSX sans le télécharger. Elle donne la liste des colonnes, leur type, le nombre total de lignes, et quelques lignes d'exemple. Elle sait aussi calculer des agrégats côté serveur : regrouper par une colonne (par exemple le département) et compter les lignes, ou calculer une somme, une moyenne, un minimum ou un maximum. C'est beaucoup plus rapide et économe que de lire toutes les lignes."
+  },
+  {
+    "source": "guide_recherche_data_gouv.md",
+    "section": "Licences et citation",
+    "texte": "Guide de recherche sur data.gouv.fr — Cellule Data Santé de Valmont (document fictif) — Licences et citation\nLa plupart des données de data.gouv.fr sont sous Licence Ouverte (Etalab) : elles peuvent être réutilisées librement à condition de citer la source et la date de dernière mise à jour. Toute réponse de la cellule cite donc le titre du jeu de données, l'organisation productrice et le lien vers sa page sur data.gouv.fr."
+  },
+  {
+    "source": "regles_prudence_statistique.md",
+    "section": "Corrélation n'est pas causalité",
+    "texte": "Règles de prudence statistique — Cellule Data Santé de Valmont (document fictif) — Corrélation n'est pas causalité\nDeux indicateurs qui évoluent ensemble ne sont pas forcément liés par une relation de cause à effet. Un département avec beaucoup de pharmacies et beaucoup de personnes âgées ne prouve pas que l'un explique l'autre. L'assistant ne conclut jamais à une cause à partir d'un simple rapprochement de chiffres."
+  },
+  {
+    "source": "regles_prudence_statistique.md",
+    "section": "Petits effectifs et secret statistique",
+    "texte": "Règles de prudence statistique — Cellule Data Santé de Valmont (document fictif) — Petits effectifs et secret statistique\nPeut-on publier un chiffre calculé sur un petit nombre d'établissements, par exemple 5 pharmacies dans une commune ? Un chiffre calculé sur moins de 11 individus ou établissements est fragile : une seule unité de plus ou de moins change fortement le résultat. Par analogie avec les règles du secret statistique, la cellule signale tout effectif inférieur à 11 comme « à interpréter avec prudence » et ne le présente jamais comme une conclusion."
+  },
+  {
+    "source": "regles_prudence_statistique.md",
+    "section": "Fraîcheur des données",
+    "texte": "Règles de prudence statistique — Cellule Data Santé de Valmont (document fictif) — Fraîcheur des données\nUn jeu de données peut ne plus être mis à jour depuis plusieurs années. Avant d'utiliser un chiffre, on vérifie la date de dernière mise à jour du jeu de données. Une réponse qui s'appuie sur des données anciennes doit le préciser, par exemple « d'après des données mises à jour en 2019 »."
+  },
+  {
+    "source": "regles_prudence_statistique.md",
+    "section": "Couverture partielle",
+    "texte": "Règles de prudence statistique — Cellule Data Santé de Valmont (document fictif) — Couverture partielle\nUn fichier peut ne couvrir qu'une région, un département ou une partie des établissements. Le résultat ne vaut alors que pour ce périmètre. L'assistant précise toujours le périmètre réel des données utilisées et n'extrapole pas à la France entière."
+  },
+  {
+    "source": "regles_prudence_statistique.md",
+    "section": "Doublons et lignes vides",
+    "texte": "Règles de prudence statistique — Cellule Data Santé de Valmont (document fictif) — Doublons et lignes vides\nUn même établissement peut apparaître plusieurs fois (plusieurs adresses, plusieurs mises à jour). Pour compter des établissements, on compte de préférence les valeurs d'un identifiant unique comme le FINESS. Les lignes vides ou incomplètes peuvent fausser une moyenne."
+  },
+  {
+    "source": "regles_prudence_statistique.md",
+    "section": "Comparer des territoires",
+    "texte": "Règles de prudence statistique — Cellule Data Santé de Valmont (document fictif) — Comparer des territoires\nPour comparer des territoires, il faut rapporter les effectifs à la population (taux pour 100 000 habitants) et utiliser des données de même date et de même source. Sans donnée de population, l'assistant présente les effectifs bruts en rappelant qu'ils ne permettent pas de conclure sur l'accès aux soins."
+  }
+]
