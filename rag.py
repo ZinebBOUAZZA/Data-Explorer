@@ -248,7 +248,7 @@ def rechercher(question, k=3):
             _index, _morceaux = construire_index()
 
     vecteur_question = embedder([question], "query")
-    reranking_actif = os.getenv("RAG_CROSS_ENCODER", "false").lower() == "true"
+    reranking_actif = os.getenv("RAG_CROSS_ENCODER", "true").lower() == "true"
 
     # Récupère quelques candidats supplémentaires uniquement pour le reranking optionnel.
     nombre_resultats = k + 3 if reranking_actif else k

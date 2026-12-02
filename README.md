@@ -209,21 +209,21 @@ Chaque coéquipier doit :
 3. ouvrir une Pull Request vers `main` ;
 4. ne jamais committer le fichier `.env` ni une clé API.
 
-## Reranking Cross-Encoder optionnel
+## Reranking Cross-Encoder
 
-Le RAG reste en mode Bi-Encoder/FAISS par défaut. Pour améliorer légèrement le classement de 3 à 6 passages récupérés :
+Le RAG utilise désormais Cross-Encoder par défaut avec FAISS pour récupérer puis reclasser les passages les plus pertinents.
 
-```bash
-uv pip install --python .venv/bin/python -r requirements-reranker.txt
-```
-
-Puis ajoutez dans `.env` :
+Pour conserver ce fonctionnement, gardez dans `.env` :
 
 ```env
 RAG_CROSS_ENCODER=true
 RAG_CROSS_ENCODER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
 ```
 
-Cette option charge le modèle seulement au premier usage et conserve FAISS comme recherche principale.
+Pour revenir au mode uniquement FAISS :
+
+```env
+RAG_CROSS_ENCODER=false
+```
 
 ---
