@@ -10,6 +10,7 @@ Lancement (dans le dossier mini-projet, environnement .venv activé) :
 
 from types import SimpleNamespace
 
+from assistant_donnees import normaliser_question
 from garde_fous import controler_entree, masquer_donnees_personnelles, verifier_reponse
 from outils_donnees import agreger, chercher, decrire, lister
 
@@ -88,3 +89,5 @@ verifier("Identifiant invalide refusé", "erreur" in agreger("'; DROP TABLE", "x
 verifier("Opération inconnue refusée", "erreur" in agreger(RESSOURCE_PHARMACIES, "commune", "médiane"))
 
 print(f"\n{'Tous les tests sont passés.' if not echecs else f'{echecs} test(s) en échec.'}")
+verifier("Normalisation des espaces", normaliser_question("  Combien   de   pharmacies ?  ") == "Combien de pharmacies ?")
+verifier("Question vide normalisée", normaliser_question("   ") == "")
