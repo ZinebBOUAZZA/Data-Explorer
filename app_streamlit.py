@@ -7,6 +7,8 @@ import streamlit as st
 from assistant_donnees import creer_equipe, traiter_question
 
 
+VERSION_APPLICATION = "1.1"
+
 st.set_page_config(
     page_title="Data'Explorer",
     page_icon="📊",
@@ -49,6 +51,7 @@ with st.sidebar:
     st.markdown("### Configuration")
     st.success("API NVIDIA configurée") if cle_configuree else st.error("Clé API NVIDIA absente")
     st.caption(f"Modèle : `{modele}`")
+    st.caption(f"Interface Data'Explorer — version {VERSION_APPLICATION}")
 
     st.divider()
     st.subheader("Questions de démonstration")
@@ -122,3 +125,5 @@ if question:
         st.session_state.historique_affiche.append(("user", question))
         st.session_state.historique_affiche.append(("assistant", reponse_affichee))
         st.session_state.historique_equipe.append((question, reponse_affichee))
+
+st.markdown(f"<br><br><center>Version de démonstration : <b>{VERSION_APPLICATION}</b></center>", unsafe_allow_html=True)
