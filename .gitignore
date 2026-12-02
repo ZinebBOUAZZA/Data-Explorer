@@ -4,3 +4,4 @@ __pycache__/
 exports/
 .crewai/
 .DS_Store
+~$*.pptx
