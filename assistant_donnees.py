@@ -42,6 +42,8 @@ URL_DATAGOUV = "https://mcp.data.gouv.fr/mcp"
 TOURS_EN_MEMOIRE = 3            # nombre d'échanges précédents transmis à l'équipe
 ACTIONS_SENSIBLES = ["exporter_rapport"]
 TRACING = os.getenv("CREWAI_TRACING_PROJET", "false").lower() == "true"
+TAILLE_MAX_QUESTION = 1000
+
 
 # Source des outils du chercheur :
 #   - par défaut, nos outils REST compacts (5 résultats courts par recherche) ;
@@ -372,8 +374,8 @@ def main():
         question = normaliser_question(question)
         if not question:
             continue
-        if len(question) > 1000:
-            print("   ⚠️  Limite : veuillez poser une question de moins de 1000 caractères.\n")
+        if len(question) > TAILLE_MAX_QUESTION:
+            print(f"   ⚠️  Limite : veuillez poser une question de moins de {TAILLE_MAX_QUESTION} caractères.\n")
             continue
 
         # --- Garde-fous d'entrée : aucun appel au LLM si le message est bloqué ---
