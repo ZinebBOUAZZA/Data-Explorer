@@ -129,6 +129,25 @@ Options (variables d'environnement) :
 - `DATAEXPLORER_MCP=true python assistant_donnees.py` : le chercheur utilise le serveur MCP officiel de data.gouv.fr au lieu de nos outils REST ;
 - `CREWAI_TRACING_PROJET=true` : traces sur app.crewai.com (après `crewai login`). Les échanges sont alors envoyés à CrewAI.
 
+## Interface web
+
+Une interface graphique Streamlit est disponible pour une démonstration plus confortable.
+
+```bash
+.venv/bin/python -m streamlit run app_streamlit.py --server.headless true
+```
+
+Puis ouvrir <http://localhost:8501>. L’interface propose :
+
+- une conversation avec historique limité aux trois derniers échanges ;
+- des questions de démonstration dans la barre latérale ;
+- l’effacement de la conversation ;
+- l’affichage du modèle NVIDIA configuré ;
+- le téléchargement de la réponse au format Markdown ;
+- une case d’autorisation pour les exports de rapport.
+
+La case d’autorisation doit rester désactivée sauf si l’utilisateur accepte explicitement l’enregistrement d’un rapport.
+
 ---
 
 ## Scénario de démonstration
