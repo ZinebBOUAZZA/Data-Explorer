@@ -307,6 +307,7 @@ def traiter_question(equipe, question, historique):
 
     Retourne un dictionnaire utilisable aussi bien par le terminal que par une interface web.
     """
+    question = normaliser_question(question)
     reponse_fixe, raison = controler_entree(question)
     if reponse_fixe:
         return {
@@ -368,6 +369,7 @@ def main():
             break
         if question.lower() in {"exit", "quit"}:
             break
+        question = normaliser_question(question)
         if not question:
             continue
         if len(question) > 1000:
