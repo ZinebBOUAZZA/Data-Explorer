@@ -194,6 +194,24 @@ def charger_index():
 
 # --- 4. Recherche ---------------------------------------------------------------------
 _index, _morceaux = None, None   # index chargé une seule fois, au premier appel
+_reranker = None
+
+
+def charger_reranker():
+    """Charge une seule fois le Cross-Encoder, uniquement si RAG_CROSS_ENCODER=true."""
+    global _reranker
+    if _reranker is None:
+        try:
+            from sentence_transformers import CrossEncoder
+        except ImportError:
+            raise SystemExit(
+                "Le reranking est activé mais les dépendances optionnelles ne sont pas installées. "
+                "Lancez : uv pip install --python .venv/bin/python -r requirements-reranker.txt"
+            ) from None
+
+        modele = os.getenv("RAG_CROSS_ENCODER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+        _reranker = CrossEncoder(modele)
+    return _reranker
 
 
 def rechercher(question, k=3):
@@ -207,11 +225,31 @@ def rechercher(question, k=3):
             _index, _morceaux = construire_index()
 
     vecteur_question = embedder([question], "query")
-    # search renvoie les scores et les positions des k vecteurs les plus proches
-    scores, positions = _index.search(vecteur_question, k)
+    reranking_actif = os.getenv("RAG_CROSS_ENCODER", "false").lower() == "true"
 
-    return [
+    # Récupère quelques candidats supplémentaires uniquement pour le reranking optionnel.
+    nombre_resultats = k + 3 if reranking_actif else k
+    scores, positions = _index.search(vecteur_question, nombre_resultats)
+
+    candidats = [
         {**_morceaux[position], "score": round(float(score), 3)}
         for score, position in zip(scores[0], positions[0])
         if position != -1
     ]
+
+    if reranking_actif:
+        reranker = charger_reranker()
+        scores_rerank = reranker.predict(
+            [(question, candidat["texte"])
+             for candidat in candidats]
+        )
+        candidats = [
+            {**candidat, "score": round(float(score), 3)}
+            for score, candidat in sorted(
+                zip(scores_rerank, candidats),
+                key=lambda couple: float(couple[0]),
+                reverse=True,
+            )
+        ][:k]
+
+    return candidats

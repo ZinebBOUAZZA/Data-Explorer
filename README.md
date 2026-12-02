@@ -172,7 +172,7 @@ Questions testées, dans cet ordre (environ 40 à 60 secondes par question) :
 
 | Limite | Constat | Protection / piste |
 |---|---|---|
-| **Coût en tokens** | 88 000 à 130 000 tokens par question (4 agents, prompts CrewAI longs en anglais, contexte transmis d'une tâche à l'autre, sorties Pydantic) | Agrégation côté serveur (les données ne passent pas dans le prompt), `max_iter` par agent, `max_rpm=30` |
+| **Coût en tokens** | 88 000 à 130 000 tokens par question | Agrégation côté serveur (les données ne passent pas dans le prompt), `max_iter` par agent, `max_rpm=30` |
 | **Serveur MCP data.gouv.fr** | 140 000 tokens pour une question : 20 résultats détaillés par recherche, et erreurs 400 quand l'agent passe un paramètre `sort` | Nos outils REST compacts (5 résultats) par défaut ; MCP en option |
 | **Mauvaise classification** | Au premier essai, « Combien… » était classé « recherche de jeux » : l'analyste ne calculait rien | Description précise des champs Pydantic ; l'analyste décide aussi d'après la question |
 | **Méthode inventée** | Le rédacteur a écrit « comptage des identifiants FINESS uniques » alors que l'outil comptait des lignes | L'outil renvoie une description exacte du calcul (`methode.calcul`) |
@@ -208,3 +208,22 @@ Chaque coéquipier doit :
 2. travailler sur une branche dédiée ;
 3. ouvrir une Pull Request vers `main` ;
 4. ne jamais committer le fichier `.env` ni une clé API.
+
+## Reranking Cross-Encoder optionnel
+
+Le RAG reste en mode Bi-Encoder/FAISS par défaut. Pour améliorer légèrement le classement de 3 à 6 passages récupérés :
+
+```bash
+uv pip install --python .venv/bin/python -r requirements-reranker.txt
+```
+
+Puis ajoutez dans `.env` :
+
+```env
+RAG_CROSS_ENCODER=true
+RAG_CROSS_ENCODER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
+```
+
+Cette option charge le modèle seulement au premier usage et conserve FAISS comme recherche principale.
+
+---
