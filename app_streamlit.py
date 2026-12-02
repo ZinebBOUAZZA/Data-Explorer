@@ -127,4 +127,7 @@ if question:
         st.session_state.historique_affiche.append(("assistant", reponse_affichee))
         st.session_state.historique_equipe.append((question, reponse_affichee))
 
+st.divider()
+st.caption("Data'Explorer · données publiques · garde-fous actifs")
+
 st.markdown(f"<br><br><center>Version de démonstration : <b>{VERSION_APPLICATION}</b></center>", unsafe_allow_html=True)
