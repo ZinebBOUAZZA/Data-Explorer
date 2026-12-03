@@ -23,6 +23,7 @@ Ce fichier n'est pas lancé directement : il est importé par les autres scripts
 
 import json
 import re
+import time
 import unicodedata
 from datetime import datetime
 from pathlib import Path
@@ -37,6 +38,7 @@ from rag import rechercher
 API_CATALOGUE = "https://www.data.gouv.fr/api/1"
 API_TABULAR = "https://tabular-api.data.gouv.fr/api/resources"
 DELAI = 30                       # secondes avant d'abandonner un appel HTTP
+CODES_A_RETENTER = {429, 502, 503, 504}   # surcharge passagère : un nouvel essai suffit souvent
 MAX_GROUPES = 15                 # nombre maximum de groupes renvoyés au modèle
 SEUIL_PETIT_EFFECTIF = 11        # règle de prudence du guide (regles_prudence_statistique.md)
 DOSSIER_EXPORTS = Path(__file__).parent / "exports"
@@ -63,15 +65,29 @@ def en_texte(resultat):
     return json.dumps(resultat, ensure_ascii=False)
 
 
-def _appeler(url):
-    """GET sur une API data.gouv.fr. Renvoie le JSON, ou {"erreur": ...} sans lever d'exception."""
-    try:
-        reponse = requests.get(url, timeout=DELAI)
-    except requests.RequestException as erreur:
-        return {"erreur": f"API data.gouv.fr injoignable ({type(erreur).__name__})."}
-    if reponse.status_code != 200:
-        return {"erreur": f"Erreur {reponse.status_code} de l'API data.gouv.fr : {reponse.text[:200]}"}
-    return reponse.json()
+def _appeler(url, essais=2, pause=2):
+    """GET sur une API data.gouv.fr. Renvoie le JSON, ou {"erreur": ...} sans lever d'exception.
+
+    Une surcharge passagère (429, 502, 503, 504) ou une coupure réseau est retentée une fois
+    après une courte pause ; une réponse qui n'est pas du JSON est signalée proprement.
+    """
+    for essai in range(1, essais + 1):
+        try:
+            reponse = requests.get(url, timeout=DELAI)
+        except requests.RequestException as erreur:
+            if essai < essais:
+                time.sleep(pause)
+                continue
+            return {"erreur": f"API data.gouv.fr injoignable ({type(erreur).__name__})."}
+        if reponse.status_code in CODES_A_RETENTER and essai < essais:
+            time.sleep(pause)
+            continue
+        if reponse.status_code != 200:
+            return {"erreur": f"Erreur {reponse.status_code} de l'API data.gouv.fr : {reponse.text[:200]}"}
+        try:
+            return reponse.json()
+        except ValueError:
+            return {"erreur": "Réponse inattendue de l'API data.gouv.fr (pas au format JSON)."}
 
 
 # =============================================================================
@@ -196,7 +212,7 @@ def lister(dataset_id):
     return {
         "titre": jeu.get("title"),
         "url": jeu.get("page"),
-        "mise_a_jour": (jeu.get("last_update") or "" )[:10],
+        "mise_a_jour": (jeu.get("last_update") or "")[:10],
         "ressources": ressources,
     }
 
