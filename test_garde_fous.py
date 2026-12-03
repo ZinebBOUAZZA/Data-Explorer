@@ -94,14 +94,27 @@ def fausse_reponse(code, contenu=None):
         return contenu
     return SimpleNamespace(status_code=code, text="...", json=lire_json)
 
+outils_donnees.vider_cache()
 with mock.patch.object(outils_donnees.time, "sleep"):
     with mock.patch.object(outils_donnees.requests, "get",
                            side_effect=[fausse_reponse(503), fausse_reponse(200, {"ok": True})]):
-        verifier("Erreur 503 passagère retentée", outils_donnees._appeler("https://exemple") == {"ok": True})
+        verifier("Erreur 503 passagère retentée", outils_donnees._appeler("https://exemple/503") == {"ok": True})
     with mock.patch.object(outils_donnees.requests, "get", return_value=fausse_reponse(200)):
-        verifier("Réponse non JSON signalée sans planter", "erreur" in outils_donnees._appeler("https://exemple"))
+        verifier("Réponse non JSON signalée sans planter", "erreur" in outils_donnees._appeler("https://exemple/non-json"))
     with mock.patch.object(outils_donnees.requests, "get", return_value=fausse_reponse(404)):
-        verifier("Erreur 404 non retentée", "404" in outils_donnees._appeler("https://exemple")["erreur"])
+        verifier("Erreur 404 non retentée", "404" in outils_donnees._appeler("https://exemple/404")["erreur"])
+
+outils_donnees.vider_cache()
+with mock.patch.object(outils_donnees.requests, "get", return_value=fausse_reponse(200, {"n": 1})) as appel:
+    outils_donnees._appeler("https://exemple/cache")
+    outils_donnees._appeler("https://exemple/cache")
+    verifier("Même appel servi par le cache", appel.call_count == 1)
+with mock.patch.object(outils_donnees.time, "sleep"), \
+     mock.patch.object(outils_donnees.requests, "get", return_value=fausse_reponse(500)) as appel:
+    outils_donnees._appeler("https://exemple/erreur")
+    outils_donnees._appeler("https://exemple/erreur")
+    verifier("Erreur jamais gardée en cache", appel.call_count == 2)
+outils_donnees.vider_cache()
 
 print("\n=== Export du rapport ===")
 import tempfile
