@@ -7,7 +7,8 @@ Les protections placées autour de l'équipe d'agents (inspirées de 09_CREWAI_S
         - urgence vitale         -> réponse fixe (appeler le 15), l'équipe n'est pas sollicitée
         - injection de prompt    -> refus
         - ré-identification      -> refus (recherche d'une personne, données nominatives)
-        - données personnelles   -> masquées avant envoi au LLM
+        - données personnelles   -> masquées avant envoi au LLM (téléphone, e-mail,
+                                    n° de sécurité sociale, IBAN, carte bancaire)
 
     PENDANT (dans les outils, voir outils_donnees.py) :
         - arguments vérifiés (identifiants, noms de colonnes, opérations)
@@ -65,6 +66,9 @@ MOTIFS_DONNEES_PERSONNELLES = [
     ("NUMERO_SECU", re.compile(r"\b[12][\s.]?\d{2}[\s.]?\d{2}[\s.]?(?:\d{2}|2A|2B)[\s.]?\d{3}[\s.]?\d{3}[\s.]?\d{2}\b")),
     ("TELEPHONE", re.compile(r"(?:\+33\s?|\b0)[1-9](?:[\s.-]?\d{2}){4}\b")),
     ("EMAIL", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
+    # Coordonnées bancaires : IBAN (FR76 3000 6000 ...) et numéro de carte (16 chiffres)
+    ("IBAN", re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b")),
+    ("CARTE_BANCAIRE", re.compile(r"\b(?:\d{4}[\s-]?){3}\d{4}\b")),
 ]
 
 
