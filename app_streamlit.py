@@ -42,23 +42,27 @@ if "statistiques" not in st.session_state:
     st.session_state.statistiques = {
         "questions": 0,
         "bloquees": 0,
-        "temps_total": 0.0,
+        "temps_total": 0.0,      # durée cumulée des seules questions traitées par l'équipe
     }
 
 st.markdown('<div class="main-title">📊 Data\'Explorer</div>', unsafe_allow_html=True)
 st.markdown('<div class="subtitle">Explorez les données publiques françaises avec une équipe d’agents</div>', unsafe_allow_html=True)
 
-col1, col2, col3, col4 = st.columns(4)
-stats = st.session_state.statistiques
-with col1:
-    st.metric("Questions", stats["questions"])
-with col2:
-    st.metric("Garde-fous", stats["bloquees"])
-with col3:
-    temps_moyen = stats["temps_total"] / stats["questions"] if stats["questions"] else 0
-    st.metric("Temps moyen", f"{temps_moyen:.1f} s")
-with col4:
-    st.metric("Agents", "4")
+# Les compteurs sont réservés ici mais remplis en fin de script, une fois la question traitée :
+# sinon ils affichent toujours l'état d'avant la dernière question.
+zone_compteurs = st.empty()
+
+
+def afficher_compteurs():
+    stats = st.session_state.statistiques
+    traitees = stats["questions"] - stats["bloquees"]
+    with zone_compteurs.container():
+        col1, col2, col3, col4 = st.columns(4)
+        col1.metric("Questions", stats["questions"])
+        col2.metric("Garde-fous", stats["bloquees"])
+        # Moyenne sur les questions traitées par l'équipe : un blocage (0 s) ne la fausse pas
+        col3.metric("Temps moyen", f"{stats['temps_total'] / traitees:.1f} s" if traitees else "—")
+        col4.metric("Agents", "4")
 
 with st.sidebar:
     st.header("Paramètres")
@@ -169,9 +173,12 @@ if question:
                 (resultat.get("question_transmise", question), reponse_affichee))
 
         st.session_state.statistiques["questions"] += 1
-        st.session_state.statistiques["temps_total"] += resultat.get("duree_secondes", 0)
         if resultat["bloquee"]:
             st.session_state.statistiques["bloquees"] += 1
+        else:
+            st.session_state.statistiques["temps_total"] += resultat.get("duree_secondes", 0)
+
+afficher_compteurs()
 
 st.divider()
 st.caption("Data'Explorer · données publiques · garde-fous actifs")
