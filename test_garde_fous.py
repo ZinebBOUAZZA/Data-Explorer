@@ -94,6 +94,15 @@ with mock.patch.object(outils_donnees.time, "sleep"):
     with mock.patch.object(outils_donnees.requests, "get", return_value=fausse_reponse(404)):
         verifier("Erreur 404 non retentée", "404" in outils_donnees._appeler("https://exemple")["erreur"])
 
+print("\n=== Export du rapport ===")
+import tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory() as dossier, mock.patch.object(outils_donnees, "DOSSIER_EXPORTS", Path(dossier)):
+    confirmation = outils_donnees.exporter("Pharmacies", "Contact : 01 42 61 03 07, source data.gouv.fr")
+    contenu = next(Path(dossier).glob("*.md")).read_text(encoding="utf-8")
+    verifier("Téléphone masqué dans le rapport exporté",
+             "01 42 61 03 07" not in contenu and confirmation.get("donnees_masquees") == ["TELEPHONE"])
+
 print("\n=== Outils du groupe (API data.gouv.fr) ===")
 jeux = chercher("pharmacies")
 verifier("chercher('pharmacies')", isinstance(jeux, list) and len(jeux) > 0,

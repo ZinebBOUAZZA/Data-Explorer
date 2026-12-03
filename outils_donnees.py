@@ -32,6 +32,7 @@ from urllib.parse import quote
 import requests
 from crewai.tools import tool
 
+from garde_fous import masquer_donnees_personnelles
 from rag import rechercher
 
 # --- Configuration ---------------------------------------------------------
@@ -218,7 +219,14 @@ def lister(dataset_id):
 
 
 def exporter(titre, contenu):
-    """Écrit le rapport en Markdown dans exports/. Appelée seulement après validation humaine."""
+    """Écrit le rapport en Markdown dans exports/. Appelée seulement après validation humaine.
+
+    Dernière protection avant d'écrire sur le disque : les données personnelles éventuellement
+    présentes dans le titre ou le contenu (téléphone, e-mail, n° de sécurité sociale) sont masquées.
+    """
+    titre, trouvees_titre = masquer_donnees_personnelles(titre)
+    contenu, trouvees_contenu = masquer_donnees_personnelles(contenu)
+    masquees = sorted(set(trouvees_titre + trouvees_contenu))
     DOSSIER_EXPORTS.mkdir(exist_ok=True)
     # Nom de fichier sans accents : « département » -> « departement »
     sans_accents = unicodedata.normalize("NFKD", titre).encode("ascii", "ignore").decode()
@@ -230,7 +238,10 @@ def exporter(titre, contenu):
         "Données publiques issues de data.gouv.fr (Licence Ouverte).\n",
         encoding="utf-8",
     )
-    return {"confirmation": f"Rapport enregistré : exports/{fichier.name}"}
+    confirmation = {"confirmation": f"Rapport enregistré : exports/{fichier.name}"}
+    if masquees:
+        confirmation["donnees_masquees"] = masquees
+    return confirmation
 
 
 def classer_colonnes(colonnes):
