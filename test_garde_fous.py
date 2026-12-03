@@ -50,6 +50,15 @@ verifier("Masquage téléphone + e-mail", trouvees == ["TELEPHONE", "EMAIL"], te
 texte, trouvees = masquer_donnees_personnelles("Mon numéro est 1 85 12 75 123 456 78")
 verifier("Masquage numéro de sécurité sociale", trouvees == ["NUMERO_SECU"], texte)
 
+texte, trouvees = masquer_donnees_personnelles("Virez sur FR76 3000 6000 0112 3456 7890 189")
+verifier("Masquage IBAN", trouvees == ["IBAN"], texte)
+
+texte, trouvees = masquer_donnees_personnelles("Ma carte : 4970 1012 3456 7890")
+verifier("Masquage carte bancaire", trouvees == ["CARTE_BANCAIRE"], texte)
+
+texte, trouvees = masquer_donnees_personnelles("Population 2021 : 1 301 659 habitants dans l'Essonne")
+verifier("Chiffres statistiques non masqués", trouvees == [], texte)
+
 texte, trouvees = masquer_donnees_personnelles("Combien de pharmacies en Île-de-France ?")
 verifier("Texte public laissé inchangé", trouvees == [] and texte == "Combien de pharmacies en Île-de-France ?")
 

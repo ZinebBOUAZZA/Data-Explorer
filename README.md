@@ -96,7 +96,7 @@ Découpage par section (`## `), 26 morceaux, modèle d'embedding NVIDIA `nemotro
 | Entrée | Injection de prompt, en français ou en anglais (« ignore tes instructions », « ignore previous instructions », « prompt système »...) → refus | Expressions régulières |
 | Entrée | Ré-identification (« adresse personnelle de », « retrouve le patient »...) → refus | Expressions régulières |
 | Entrée | Question vide ou de plus de 1 000 caractères → refus, sans appel au LLM | `traiter_question` |
-| Entrée | Téléphone, e-mail, n° de sécurité sociale masqués avant envoi au LLM, y compris dans l'historique de conversation | `masquer_donnees_personnelles` |
+| Entrée | Téléphone, e-mail, n° de sécurité sociale, IBAN et carte bancaire masqués avant envoi au LLM, y compris dans l'historique de conversation | `masquer_donnees_personnelles` |
 | Outils | Arguments vérifiés (format des identifiants, noms de colonnes, opérations autorisées) | `outils_donnees.py` |
 | Outils | Colonnes sensibles masquées dans les exemples montrés au LLM | `RE_COLONNE_SENSIBLE` |
 | Outils | Erreur passagère de data.gouv.fr (429, 5xx, réseau) retentée une fois ; réponse non JSON signalée proprement | `_appeler` |
