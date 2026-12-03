@@ -45,6 +45,10 @@ ACTIONS_SENSIBLES = ["exporter_rapport"]
 TRACING = os.getenv("CREWAI_TRACING_PROJET", "false").lower() == "true"
 TAILLE_MAX_QUESTION = 1000
 
+# Le compteur de tokens d'une équipe CrewAI s'additionne d'un kickoff à l'autre :
+# on garde le dernier total de chaque équipe pour en déduire la consommation d'une question.
+_TOKENS_CUMULES = {}
+
 
 # Source des outils du chercheur :
 #   - par défaut, nos outils REST compacts (5 résultats courts par recherche) ;
@@ -345,10 +349,11 @@ def traiter_question(equipe, question, historique):
             "question": question,
         })
         reponse = resultat.raw
-        tokens = resultat.token_usage.total_tokens
+        total = resultat.token_usage.total_tokens
+        tokens = total - _TOKENS_CUMULES.get(id(equipe), 0)
+        _TOKENS_CUMULES[id(equipe)] = total
     except Exception as erreur:
         reponse = "Je n'ai pas pu produire une réponse fiable. Reformulez la question ou réessayez plus tard."
-        tokens = 0
         erreur_detail = message_erreur(erreur)
         return {
             "reponse": reponse,
