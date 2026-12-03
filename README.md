@@ -99,7 +99,7 @@ Découpage par section (`## `), 26 morceaux, modèle d'embedding NVIDIA `nemotro
 | Entrée | Téléphone, e-mail, n° de sécurité sociale, IBAN et carte bancaire masqués avant envoi au LLM, y compris dans l'historique de conversation | `masquer_donnees_personnelles` |
 | Outils | Arguments vérifiés (format des identifiants, noms de colonnes, opérations autorisées) | `outils_donnees.py` |
 | Outils | Colonnes sensibles masquées dans les exemples montrés au LLM | `RE_COLONNE_SENSIBLE` |
-| Outils | Erreur passagère de data.gouv.fr (429, 5xx, réseau) retentée une fois ; réponse non JSON signalée proprement | `_appeler` |
+| Outils | Erreur passagère de data.gouv.fr (429, 5xx, réseau) retentée une fois ; réponse non JSON signalée proprement ; réponses réussies gardées 10 min en cache | `_appeler` |
 | Outils | Méthode de calcul décrite exactement dans le résultat (le rédacteur ne peut pas l'inventer) | champ `methode.calcul` |
 | Sortie | Pas de données personnelles, pas de conseil médical (le mot « diagnostic » seul reste permis, pour les DPE par exemple), au moins une source, ≤ 2 500 caractères ; sinon l'agent recommence (2 fois max) | `Task(guardrail=verifier_reponse)` |
 | Action | Export d'un rapport soumis à l'accord de l'utilisateur ; refus = aucun fichier écrit | Hook `@before_tool_call` |

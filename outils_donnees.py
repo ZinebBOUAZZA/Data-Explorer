@@ -40,6 +40,8 @@ API_CATALOGUE = "https://www.data.gouv.fr/api/1"
 API_TABULAR = "https://tabular-api.data.gouv.fr/api/resources"
 DELAI = 30                       # secondes avant d'abandonner un appel HTTP
 CODES_A_RETENTER = {429, 502, 503, 504}   # surcharge passagère : un nouvel essai suffit souvent
+DUREE_CACHE = 600                # secondes pendant lesquelles une réponse réussie est réutilisée
+TAILLE_MAX_CACHE = 200           # nombre maximum de réponses gardées en mémoire
 MAX_GROUPES = 15                 # nombre maximum de groupes renvoyés au modèle
 SEUIL_PETIT_EFFECTIF = 11        # règle de prudence du guide (regles_prudence_statistique.md)
 DOSSIER_EXPORTS = Path(__file__).parent / "exports"
@@ -66,7 +68,32 @@ def en_texte(resultat):
     return json.dumps(resultat, ensure_ascii=False)
 
 
+# Cache en mémoire des réponses réussies : {url: (instant, json)}.
+# Les agents redemandent souvent la même recherche ou la même description de fichier
+# au cours d'une question : on évite de refaire l'appel HTTP pendant DUREE_CACHE secondes.
+_CACHE = {}
+
+
+def vider_cache():
+    """Vide le cache des appels HTTP (utile pour les tests)."""
+    _CACHE.clear()
+
+
 def _appeler(url, essais=2, pause=2):
+    """GET avec cache : renvoie une réponse récente déjà obtenue, sinon interroge l'API."""
+    en_cache = _CACHE.get(url)
+    if en_cache and time.monotonic() - en_cache[0] < DUREE_CACHE:
+        return en_cache[1]
+    resultat = _appeler_api(url, essais, pause)
+    est_une_erreur = isinstance(resultat, dict) and "erreur" in resultat
+    if not est_une_erreur:                  # on ne garde jamais une erreur en cache
+        if len(_CACHE) >= TAILLE_MAX_CACHE:
+            _CACHE.pop(next(iter(_CACHE)))      # on retire la réponse la plus ancienne
+        _CACHE[url] = (time.monotonic(), resultat)
+    return resultat
+
+
+def _appeler_api(url, essais=2, pause=2):
     """GET sur une API data.gouv.fr. Renvoie le JSON, ou {"erreur": ...} sans lever d'exception.
 
     Une surcharge passagère (429, 502, 503, 504) ou une coupure réseau est retentée une fois
