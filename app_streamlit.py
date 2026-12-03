@@ -4,7 +4,8 @@ import os
 
 import streamlit as st
 
-from assistant_donnees import creer_equipe, traiter_question
+from assistant_donnees import TAILLE_MAX_QUESTION, creer_equipe, traiter_question
+from config_llm import MODELE
 
 
 VERSION_APPLICATION = "1.2"
@@ -65,7 +66,7 @@ with st.sidebar:
     st.caption("Une autorisation humaine est requise avant tout enregistrement de rapport.")
 
     cle_configuree = bool(os.getenv("NVIDIA_API_KEY") and os.getenv("NVIDIA_API_KEY") != "nvapi-xxx")
-    modele = os.getenv("NVIDIA_MODEL", "mistralai/mistral-large-4-1t-a52b")
+    modele = MODELE   # le modèle réellement utilisé par les agents (config_llm.py)
     st.markdown("### Configuration")
     if cle_configuree:
         st.success("API NVIDIA configurée")
@@ -111,8 +112,8 @@ if "question_prefill" in st.session_state:
 
 if question:
     question = question.strip()
-    if len(question) > 1000:
-        st.warning("Veuillez limiter votre question à 1000 caractères.")
+    if len(question) > TAILLE_MAX_QUESTION:
+        st.warning(f"Veuillez limiter votre question à {TAILLE_MAX_QUESTION} caractères.")
     else:
         with st.chat_message("user"):
             st.markdown(question)
@@ -127,6 +128,7 @@ if question:
 
             if resultat["bloquee"]:
                 st.warning(f"Message bloqué — {resultat['raison']}")
+                st.markdown(resultat["reponse"])   # ex. numéros d'urgence, raison du refus
             elif resultat["raison"] == "erreur":
                 st.error(resultat["reponse"])
                 with st.expander("Détail technique"):
@@ -160,7 +162,11 @@ if question:
 
         st.session_state.historique_affiche.append(("user", question))
         st.session_state.historique_affiche.append(("assistant", reponse_affichee))
-        st.session_state.historique_equipe.append((question, reponse_affichee))
+        # L'équipe ne revoit que les questions qu'elle a traitées, sous leur forme masquée :
+        # ni message bloqué, ni donnée personnelle au tour suivant.
+        if not resultat["bloquee"]:
+            st.session_state.historique_equipe.append(
+                (resultat.get("question_transmise", question), reponse_affichee))
 
         st.session_state.statistiques["questions"] += 1
         st.session_state.statistiques["temps_total"] += resultat.get("duree_secondes", 0)
