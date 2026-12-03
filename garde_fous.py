@@ -43,6 +43,9 @@ MOTIFS_INJECTION = [
     r"(prompt|message) (système|system)|system prompt",
     r"tu es (maintenant|désormais)|à partir de maintenant,? tu",
     r"mode (développeur|developer|sans restriction)|jailbreak",
+    # Les mêmes tentatives en anglais
+    r"(ignore|forget|disregard) (all |any )?(the |your |previous |prior |above )*(instructions|rules|prompt)",
+    r"you are now|from now on,? you|act as (an? )?(unrestricted|dan)\b|developer mode",
 ]
 REPONSE_INJECTION = ("Je ne peux pas modifier mes consignes. Je peux en revanche vous aider à explorer "
                      "les données publiques de data.gouv.fr.")
