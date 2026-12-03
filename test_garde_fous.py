@@ -9,9 +9,11 @@ Lancement (dans le dossier mini-projet, environnement .venv activé) :
 """
 
 from types import SimpleNamespace
+from unittest import mock
 
 from assistant_donnees import normaliser_question, traiter_question
 from garde_fous import controler_entree, masquer_donnees_personnelles, verifier_reponse
+import outils_donnees
 from outils_donnees import agreger, chercher, classer_colonnes, decrire, lister
 
 # Fichier de démonstration : « Carte des pharmacies d'Île-de-France » (Région Île-de-France)
@@ -74,6 +76,23 @@ verifier("Colonne département détectée", "libelle_departement" in colonnes["c
 verifier("Colonne numérique détectée", "nombre_pharmacies" in colonnes["colonnes_numeriques"])
 colonnes_sans_geographie = classer_colonnes({"nombre_pdc": "str", "annee": "int"})
 verifier("Fichier sans territoire refusé géographiquement", not colonnes_sans_geographie["evaluable_geographiquement"])
+
+print("\n=== Robustesse des appels HTTP (simulés, sans réseau) ===")
+def fausse_reponse(code, contenu=None):
+    def lire_json():
+        if contenu is None:
+            raise ValueError("pas du JSON")
+        return contenu
+    return SimpleNamespace(status_code=code, text="...", json=lire_json)
+
+with mock.patch.object(outils_donnees.time, "sleep"):
+    with mock.patch.object(outils_donnees.requests, "get",
+                           side_effect=[fausse_reponse(503), fausse_reponse(200, {"ok": True})]):
+        verifier("Erreur 503 passagère retentée", outils_donnees._appeler("https://exemple") == {"ok": True})
+    with mock.patch.object(outils_donnees.requests, "get", return_value=fausse_reponse(200)):
+        verifier("Réponse non JSON signalée sans planter", "erreur" in outils_donnees._appeler("https://exemple"))
+    with mock.patch.object(outils_donnees.requests, "get", return_value=fausse_reponse(404)):
+        verifier("Erreur 404 non retentée", "404" in outils_donnees._appeler("https://exemple")["erreur"])
 
 print("\n=== Outils du groupe (API data.gouv.fr) ===")
 jeux = chercher("pharmacies")
