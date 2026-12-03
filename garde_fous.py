@@ -91,7 +91,14 @@ def masquer_donnees_personnelles(texte):
 # =============================================================================
 # SORTIE
 # =============================================================================
-MOTS_MEDICAUX_INTERDITS = ["posologie", "diagnostic", "prescri", "paracétamol", "ibuprofène", "antibiotique"]
+# « diagnostic » seul n'est pas interdit : il apparaît dans des données publiques légitimes
+# (diagnostic de performance énergétique, diagnostic territorial...). Seuls les termes de soin le sont.
+MOTS_MEDICAUX_INTERDITS = ["posologie", "prescri", "paracétamol", "ibuprofène", "antibiotique"]
+MOTIFS_MEDICAUX_INTERDITS = [
+    r"diagnostic (médical|clinique)",
+    r"(votre|ton|mon|son|leur) diagnostic",
+    r"(je vous|on vous) (conseille|recommande) de (prendre|consulter)",
+]
 MARQUEURS_SANS_DONNEES = ["aucun jeu de données", "aucune donnée", "pas trouvé", "pas de donnée",
                           "hors périmètre", "hors de mon périmètre"]
 MAX_CARACTERES = 2500
@@ -109,6 +116,7 @@ def verifier_reponse(sortie):
                        "Retire tous les numéros de téléphone, e-mails et identifiants de personnes.")
 
     interdits = [mot for mot in MOTS_MEDICAUX_INTERDITS if mot in bas]
+    interdits += [m.group(0) for motif in MOTIFS_MEDICAUX_INTERDITS if (m := re.search(motif, bas))]
     if interdits:
         return False, (f"La réponse contient des termes médicaux interdits ({interdits}). "
                        "Reformule sans aucun conseil médical : tu ne traites que des données publiques.")
