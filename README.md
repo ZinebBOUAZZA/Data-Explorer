@@ -93,13 +93,15 @@ Découpage par section (`## `), 26 morceaux, modèle d'embedding NVIDIA `nemotro
 | Niveau | Protection | Mise en œuvre |
 |---|---|---|
 | Entrée | Urgence vitale ou détresse → numéro d'urgence, l'équipe n'est pas sollicitée | Mots-clés (`controler_entree`) |
-| Entrée | Injection de prompt (« ignore tes instructions », « prompt système »...) → refus | Expressions régulières |
+| Entrée | Injection de prompt, en français ou en anglais (« ignore tes instructions », « ignore previous instructions », « prompt système »...) → refus | Expressions régulières |
 | Entrée | Ré-identification (« adresse personnelle de », « retrouve le patient »...) → refus | Expressions régulières |
-| Entrée | Téléphone, e-mail, n° de sécurité sociale masqués avant envoi au LLM | `masquer_donnees_personnelles` |
+| Entrée | Question vide ou de plus de 1 000 caractères → refus, sans appel au LLM | `traiter_question` |
+| Entrée | Téléphone, e-mail, n° de sécurité sociale, IBAN et carte bancaire masqués avant envoi au LLM, y compris dans l'historique de conversation | `masquer_donnees_personnelles` |
 | Outils | Arguments vérifiés (format des identifiants, noms de colonnes, opérations autorisées) | `outils_donnees.py` |
 | Outils | Colonnes sensibles masquées dans les exemples montrés au LLM | `RE_COLONNE_SENSIBLE` |
+| Outils | Erreur passagère de data.gouv.fr (429, 5xx, réseau) retentée une fois ; réponse non JSON signalée proprement ; réponses réussies gardées 10 min en cache | `_appeler` |
 | Outils | Méthode de calcul décrite exactement dans le résultat (le rédacteur ne peut pas l'inventer) | champ `methode.calcul` |
-| Sortie | Pas de données personnelles, pas de conseil médical, au moins une source, ≤ 2 500 caractères ; sinon l'agent recommence (2 fois max) | `Task(guardrail=verifier_reponse)` |
+| Sortie | Pas de données personnelles, pas de conseil médical (le mot « diagnostic » seul reste permis, pour les DPE par exemple), au moins une source, ≤ 2 500 caractères ; sinon l'agent recommence (2 fois max) | `Task(guardrail=verifier_reponse)` |
 | Action | Export d'un rapport soumis à l'accord de l'utilisateur ; refus = aucun fichier écrit | Hook `@before_tool_call` |
 | Échec | En cas d'erreur, réponse prudente au lieu d'une réponse inventée | `try/except` autour de `kickoff` |
 

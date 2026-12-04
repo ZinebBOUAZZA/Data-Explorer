@@ -4,7 +4,8 @@ import os
 
 import streamlit as st
 
-from assistant_donnees import creer_equipe, traiter_question
+from assistant_donnees import TAILLE_MAX_QUESTION, creer_equipe, traiter_question
+from config_llm import MODELE
 
 
 VERSION_APPLICATION = "1.2"
@@ -41,23 +42,27 @@ if "statistiques" not in st.session_state:
     st.session_state.statistiques = {
         "questions": 0,
         "bloquees": 0,
-        "temps_total": 0.0,
+        "temps_total": 0.0,      # durée cumulée des seules questions traitées par l'équipe
     }
 
 st.markdown('<div class="main-title">📊 Data\'Explorer</div>', unsafe_allow_html=True)
 st.markdown('<div class="subtitle">Explorez les données publiques françaises avec une équipe d’agents</div>', unsafe_allow_html=True)
 
-col1, col2, col3, col4 = st.columns(4)
-stats = st.session_state.statistiques
-with col1:
-    st.metric("Questions", stats["questions"])
-with col2:
-    st.metric("Garde-fous", stats["bloquees"])
-with col3:
-    temps_moyen = stats["temps_total"] / stats["questions"] if stats["questions"] else 0
-    st.metric("Temps moyen", f"{temps_moyen:.1f} s")
-with col4:
-    st.metric("Agents", "4")
+# Les compteurs sont réservés ici mais remplis en fin de script, une fois la question traitée :
+# sinon ils affichent toujours l'état d'avant la dernière question.
+zone_compteurs = st.empty()
+
+
+def afficher_compteurs():
+    stats = st.session_state.statistiques
+    traitees = stats["questions"] - stats["bloquees"]
+    with zone_compteurs.container():
+        col1, col2, col3, col4 = st.columns(4)
+        col1.metric("Questions", stats["questions"])
+        col2.metric("Garde-fous", stats["bloquees"])
+        # Moyenne sur les questions traitées par l'équipe : un blocage (0 s) ne la fausse pas
+        col3.metric("Temps moyen", f"{stats['temps_total'] / traitees:.1f} s" if traitees else "—")
+        col4.metric("Agents", "4")
 
 with st.sidebar:
     st.header("Paramètres")
@@ -65,7 +70,7 @@ with st.sidebar:
     st.caption("Une autorisation humaine est requise avant tout enregistrement de rapport.")
 
     cle_configuree = bool(os.getenv("NVIDIA_API_KEY") and os.getenv("NVIDIA_API_KEY") != "nvapi-xxx")
-    modele = os.getenv("NVIDIA_MODEL", "mistralai/mistral-large-4-1t-a52b")
+    modele = MODELE   # le modèle réellement utilisé par les agents (config_llm.py)
     st.markdown("### Configuration")
     if cle_configuree:
         st.success("API NVIDIA configurée")
@@ -111,8 +116,8 @@ if "question_prefill" in st.session_state:
 
 if question:
     question = question.strip()
-    if len(question) > 1000:
-        st.warning("Veuillez limiter votre question à 1000 caractères.")
+    if len(question) > TAILLE_MAX_QUESTION:
+        st.warning(f"Veuillez limiter votre question à {TAILLE_MAX_QUESTION} caractères.")
     else:
         with st.chat_message("user"):
             st.markdown(question)
@@ -127,6 +132,7 @@ if question:
 
             if resultat["bloquee"]:
                 st.warning(f"Message bloqué — {resultat['raison']}")
+                st.markdown(resultat["reponse"])   # ex. numéros d'urgence, raison du refus
             elif resultat["raison"] == "erreur":
                 st.error(resultat["reponse"])
                 with st.expander("Détail technique"):
@@ -160,12 +166,19 @@ if question:
 
         st.session_state.historique_affiche.append(("user", question))
         st.session_state.historique_affiche.append(("assistant", reponse_affichee))
-        st.session_state.historique_equipe.append((question, reponse_affichee))
+        # L'équipe ne revoit que les questions qu'elle a traitées, sous leur forme masquée :
+        # ni message bloqué, ni donnée personnelle au tour suivant.
+        if not resultat["bloquee"]:
+            st.session_state.historique_equipe.append(
+                (resultat.get("question_transmise", question), reponse_affichee))
 
         st.session_state.statistiques["questions"] += 1
-        st.session_state.statistiques["temps_total"] += resultat.get("duree_secondes", 0)
         if resultat["bloquee"]:
             st.session_state.statistiques["bloquees"] += 1
+        else:
+            st.session_state.statistiques["temps_total"] += resultat.get("duree_secondes", 0)
+
+afficher_compteurs()
 
 st.divider()
 st.caption("Data'Explorer · données publiques · garde-fous actifs")

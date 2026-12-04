@@ -45,6 +45,10 @@ ACTIONS_SENSIBLES = ["exporter_rapport"]
 TRACING = os.getenv("CREWAI_TRACING_PROJET", "false").lower() == "true"
 TAILLE_MAX_QUESTION = 1000
 
+# Le compteur de tokens d'une équipe CrewAI s'additionne d'un kickoff à l'autre :
+# on garde le dernier total de chaque équipe pour en déduire la consommation d'une question.
+_TOKENS_CUMULES = {}
+
 
 # Source des outils du chercheur :
 #   - par défaut, nos outils REST compacts (5 résultats courts par recherche) ;
@@ -320,56 +324,55 @@ def formater_historique(historique):
 def traiter_question(equipe, question, historique):
     """Applique les garde-fous puis traite une question avec l'équipe.
 
-    Retourne un dictionnaire utilisable aussi bien par le terminal que par une interface web.
+    Retourne un dictionnaire utilisé à la fois par le chat en terminal (main) et par
+    l'interface web (app_streamlit.py) : la logique n'existe qu'à un seul endroit.
     """
     question = normaliser_question(question)
     debut = time.perf_counter()
     mode_rag = "Cross-Encoder + FAISS" if os.getenv("RAG_CROSS_ENCODER", "true").lower() == "true" else "FAISS"
-    reponse_fixe, raison = controler_entree(question)
-    if reponse_fixe:
+
+    def resultat(reponse, tokens=0, bloquee=False, raison=None, donnees_masquees=(), **autres):
         return {
-            "reponse": reponse_fixe,
-            "tokens": 0,
-            "bloquee": True,
+            "reponse": reponse,
+            "tokens": tokens,
+            "bloquee": bloquee,
             "raison": raison,
-            "donnees_masquees": [],
+            "donnees_masquees": list(donnees_masquees),
             "duree_secondes": round(time.perf_counter() - debut, 2),
             "mode_rag": mode_rag,
+            **autres,
         }
 
+    # --- Garde-fous d'entrée : aucun appel au LLM si le message est bloqué ---
+    if not question:
+        return resultat("Posez une question sur les données publiques de data.gouv.fr.",
+                        bloquee=True, raison="question vide")
+    if len(question) > TAILLE_MAX_QUESTION:
+        return resultat(f"Veuillez poser une question de moins de {TAILLE_MAX_QUESTION} caractères.",
+                        bloquee=True, raison="longueur")
+    reponse_fixe, raison = controler_entree(question)
+    if reponse_fixe:
+        return resultat(reponse_fixe, bloquee=True, raison=raison)
+
     question, trouvees = masquer_donnees_personnelles(question)
+
+    # --- Travail de l'équipe ---
     try:
-        resultat = equipe.kickoff(inputs={
+        sortie = equipe.kickoff(inputs={
             "date_du_jour": date.today().isoformat(),
             "historique": formater_historique(historique),
             "question": question,
         })
-        reponse = resultat.raw
-        tokens = resultat.token_usage.total_tokens
     except Exception as erreur:
-        reponse = "Je n'ai pas pu produire une réponse fiable. Reformulez la question ou réessayez plus tard."
-        tokens = 0
-        erreur_detail = message_erreur(erreur)
-        return {
-            "reponse": reponse,
-            "tokens": 0,
-            "bloquee": False,
-            "raison": "erreur",
-            "donnees_masquees": trouvees,
-            "erreur_detail": erreur_detail,
-            "duree_secondes": round(time.perf_counter() - debut, 2),
-            "mode_rag": mode_rag,
-        }
+        # Échec du garde-fou de sortie ou erreur technique : pas de réponse inventée
+        return resultat("Je n'ai pas pu produire une réponse fiable. Reformulez la question ou réessayez plus tard.",
+                        raison="erreur", donnees_masquees=trouvees, erreur_detail=message_erreur(erreur),
+                        question_transmise=question)
 
-    return {
-        "reponse": reponse,
-        "tokens": tokens,
-        "bloquee": False,
-        "raison": None,
-        "donnees_masquees": trouvees,
-        "duree_secondes": round(time.perf_counter() - debut, 2),
-        "mode_rag": mode_rag,
-    }
+    total = sortie.token_usage.total_tokens
+    tokens = total - _TOKENS_CUMULES.get(id(equipe), 0)
+    _TOKENS_CUMULES[id(equipe)] = total
+    return resultat(sortie.raw, tokens=tokens, donnees_masquees=trouvees, question_transmise=question)
 
 
 # =============================================================================
@@ -377,12 +380,12 @@ def traiter_question(equipe, question, historique):
 # =============================================================================
 
 def main():
-    print("Connexion au serveur MCP data.gouv.fr...")
+    if UTILISER_MCP:
+        print("Connexion au serveur MCP data.gouv.fr...")
     equipe = creer_equipe()
 
     print("\nData'Explorer — données publiques de data.gouv.fr. Tapez 'exit' pour quitter.\n")
     historique = []
-    total_precedent = 0   # le compteur de tokens de l'équipe s'additionne d'un kickoff à l'autre
 
     while True:
         try:
@@ -392,43 +395,24 @@ def main():
             break
         if question.lower() in {"exit", "quit"}:
             break
-        question = normaliser_question(question)
-        if not question:
-            continue
-        if len(question) > TAILLE_MAX_QUESTION:
-            print(f"   ⚠️  Limite : veuillez poser une question de moins de {TAILLE_MAX_QUESTION} caractères.\n")
+        if not normaliser_question(question):
             continue
 
-        # --- Garde-fous d'entrée : aucun appel au LLM si le message est bloqué ---
-        reponse_fixe, raison = controler_entree(question)
-        if reponse_fixe:
-            print(f"   🛡️  Message bloqué ({raison})")
-            print(f"Data'Explorer : {reponse_fixe}\n")
+        reponse = traiter_question(equipe, question, historique)
+        if reponse["bloquee"]:
+            print(f"   🛡️  Message bloqué ({reponse['raison']})")
+            print(f"Data'Explorer : {reponse['reponse']}\n")
             continue
-        question, trouvees = masquer_donnees_personnelles(question)
-        if trouvees:
-            print(f"   🛡️  Données masquées avant envoi : {trouvees}")
+        if reponse["donnees_masquees"]:
+            print(f"   🛡️  Données masquées avant envoi : {reponse['donnees_masquees']}")
+        if reponse["raison"] == "erreur":
+            print(f"\n   ⚠️  Échec de l'équipe : {reponse['erreur_detail']}")
 
-        # --- Travail de l'équipe ---
-        try:
-            resultat = equipe.kickoff(inputs={
-                "date_du_jour": date.today().isoformat(),
-                "historique": formater_historique(historique),
-                "question": question,
-            })
-            reponse = resultat.raw
-            tokens = resultat.token_usage.total_tokens - total_precedent
-            total_precedent = resultat.token_usage.total_tokens
-        except Exception as erreur:
-            # Échec du garde-fou de sortie ou erreur technique : pas de réponse inventée
-            print(f"\n   ⚠️  Échec de l'équipe : {message_erreur(erreur)}")
-            reponse = "Je n'ai pas pu produire une réponse fiable. Reformulez la question ou réessayez plus tard."
-            tokens = 0
-
-        historique.append((question, reponse))
+        # On garde en mémoire la question masquée : aucune donnée personnelle ne repart au LLM
+        historique.append((reponse.get("question_transmise", question), reponse["reponse"]))
         print("\n" + "=" * 70)
-        print(f"Data'Explorer : {reponse}")
-        print(f"   📊 {tokens} tokens pour cette question\n")
+        print(f"Data'Explorer : {reponse['reponse']}")
+        print(f"   📊 {reponse['tokens']} tokens pour cette question ({reponse['duree_secondes']} s)\n")
 
 
 if __name__ == "__main__":
