@@ -141,11 +141,11 @@ Une interface graphique Streamlit est disponible pour une démonstration plus co
 
 Puis ouvrir <http://localhost:8501>. L’interface propose :
 
-- une conversation avec historique limité aux trois derniers échanges ;
+- une conversation conservée pendant la session ; seuls les trois derniers échanges réussis sont transmis aux agents ;
 - des questions de démonstration dans la barre latérale ;
 - l’effacement de la conversation ;
 - l’affichage du modèle NVIDIA configuré ;
-- le téléchargement de la réponse au format Markdown ;
+- le téléchargement de chaque réponse réussie au format Markdown, même après une nouvelle question ;
 - une case d’autorisation pour les exports de rapport.
 
 La case d’autorisation doit rester désactivée sauf si l’utilisateur accepte explicitement l’enregistrement d’un rapport.
@@ -232,4 +232,12 @@ RAG_CROSS_ENCODER=false
 
 ## Tableau de bord de l’interface
 
-L’interface affiche le pipeline des quatre agents, le nombre de questions, les blocages, le temps moyen, le modèle NVIDIA, l’état du RAG et la durée de chaque réponse.
+L’interface affiche le pipeline des quatre agents, le nombre de questions, les blocages, les erreurs techniques, le temps moyen, le modèle NVIDIA, l’état du RAG et la durée de chaque réponse.
+
+Le temps moyen est calculé uniquement sur les réponses réussies. Les blocages et les erreurs restent visibles dans la conversation, mais ne sont pas transmis aux agents lors de la question suivante. Les données personnelles détectées par les garde-fous sont également masquées dans les questions affichées.
+
+Pour tester la gestion de l'historique et des compteurs sans connexion à une API :
+
+```bash
+python -m unittest -v test_suivi_conversation
+```

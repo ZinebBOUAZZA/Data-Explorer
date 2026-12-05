@@ -19,6 +19,7 @@ Puis créez une Pull Request vers `main` depuis GitHub.
 git pull --rebase origin main
 .venv/bin/python -m py_compile *.py
 .venv/bin/python test_garde_fous.py
+.venv/bin/python -m unittest -v test_suivi_conversation
 ```
 
 ## Attribution des commits

@@ -6,9 +6,12 @@ import streamlit as st
 
 from assistant_donnees import TAILLE_MAX_QUESTION, creer_equipe, traiter_question
 from config_llm import MODELE
+from garde_fous import masquer_donnees_personnelles
+from suivi_conversation import (calculer_statistiques, creer_echange,
+                                 historique_pour_equipe, statut_reponse)
 
 
-VERSION_APPLICATION = "1.2"
+VERSION_APPLICATION = "1.3"
 
 st.set_page_config(
     page_title="Data'Explorer",
@@ -34,16 +37,8 @@ def charger_equipe():
     return creer_equipe()
 
 
-if "historique_affiche" not in st.session_state:
-    st.session_state.historique_affiche = []
-if "historique_equipe" not in st.session_state:
-    st.session_state.historique_equipe = []
-if "statistiques" not in st.session_state:
-    st.session_state.statistiques = {
-        "questions": 0,
-        "bloquees": 0,
-        "temps_total": 0.0,      # durée cumulée des seules questions traitées par l'équipe
-    }
+if "echanges_interface" not in st.session_state:
+    st.session_state.echanges_interface = []
 
 st.markdown('<div class="main-title">📊 Data\'Explorer</div>', unsafe_allow_html=True)
 st.markdown('<div class="subtitle">Explorez les données publiques françaises avec une équipe d’agents</div>', unsafe_allow_html=True)
@@ -54,15 +49,48 @@ zone_compteurs = st.empty()
 
 
 def afficher_compteurs():
-    stats = st.session_state.statistiques
-    traitees = stats["questions"] - stats["bloquees"]
+    stats = calculer_statistiques(st.session_state.echanges_interface)
     with zone_compteurs.container():
-        col1, col2, col3, col4 = st.columns(4)
+        col1, col2, col3, col4, col5 = st.columns(5)
         col1.metric("Questions", stats["questions"])
         col2.metric("Garde-fous", stats["bloquees"])
-        # Moyenne sur les questions traitées par l'équipe : un blocage (0 s) ne la fausse pas
-        col3.metric("Temps moyen", f"{stats['temps_total'] / traitees:.1f} s" if traitees else "—")
-        col4.metric("Agents", "4")
+        col3.metric("Erreurs", stats["erreurs"])
+        moyenne = stats["temps_moyen"]
+        col4.metric("Temps moyen", f"{moyenne:.1f} s" if moyenne is not None else "—")
+        col5.metric("Agents", "4")
+
+
+def afficher_reponse(resultat, numero):
+    statut = statut_reponse(resultat)
+    if statut == "bloquee":
+        st.warning(f"Message bloqué — {resultat['raison']}")
+        st.markdown(resultat["reponse"])
+    elif statut == "erreur":
+        st.error(resultat["reponse"])
+        with st.expander("Détail technique"):
+            st.code(resultat.get("erreur_detail", "Erreur inconnue"))
+    else:
+        st.markdown(resultat["reponse"])
+        meta1, meta2, meta3 = st.columns(3)
+        with meta1:
+            st.caption(f"⏱️ {resultat.get('duree_secondes', 0):.2f} s")
+        with meta2:
+            st.caption(f"🔎 {resultat.get('mode_rag', 'RAG')}")
+        with meta3:
+            st.caption("🛡️ Garde-fous actifs")
+        if resultat.get("tokens"):
+            st.caption(f"Consommation de cette réponse : {resultat['tokens']} tokens")
+        st.download_button(
+            "Télécharger la réponse en Markdown",
+            data=resultat["reponse"],
+            file_name=f"reponse-dataexplorer-{numero + 1}.md",
+            mime="text/markdown",
+            key=f"download-{numero}",
+        )
+    if resultat.get("donnees_masquees"):
+        st.caption("Données personnelles masquées avant analyse : "
+                   + ", ".join(resultat["donnees_masquees"]))
+
 
 with st.sidebar:
     st.header("Paramètres")
@@ -99,28 +127,33 @@ with st.sidebar:
 
     st.divider()
     if st.button("Effacer la conversation", use_container_width=True):
-        st.session_state.historique_affiche = []
-        st.session_state.historique_equipe = []
-        st.session_state.statistiques = {"questions": 0, "bloquees": 0, "temps_total": 0.0}
+        st.session_state.echanges_interface = []
+        st.session_state.pop("question_prefill", None)
         st.rerun()
 
 st.markdown('<div class="source-card"><b>Pipeline :</b> Méthodologue → Chercheur → Analyste → Rédacteur &nbsp;&nbsp; | &nbsp;&nbsp; RAG FAISS / Cross-Encoder &nbsp;&nbsp; | &nbsp;&nbsp; Garde-fous actifs</div>', unsafe_allow_html=True)
 
-for role, contenu in st.session_state.historique_affiche:
-    with st.chat_message(role):
-        st.markdown(contenu)
+echanges = st.session_state.echanges_interface
+for numero, echange in enumerate(echanges):
+    with st.chat_message("user"):
+        st.markdown(echange["question"])
+    with st.chat_message("assistant"):
+        afficher_reponse(echange["resultat"], numero)
 
 question = st.chat_input("Posez votre question sur les données publiques…")
 if "question_prefill" in st.session_state:
     question = st.session_state.pop("question_prefill")
 
-if question:
+if question is not None:
     question = question.strip()
-    if len(question) > TAILLE_MAX_QUESTION:
+    if not question:
+        st.warning("Veuillez saisir une question.")
+    elif len(question) > TAILLE_MAX_QUESTION:
         st.warning(f"Veuillez limiter votre question à {TAILLE_MAX_QUESTION} caractères.")
     else:
         with st.chat_message("user"):
-            st.markdown(question)
+            question_masquee, _ = masquer_donnees_personnelles(question)
+            st.markdown(question_masquee)
             st.caption(f"Question de {len(question)} caractères")
 
         os.environ["DATAEXPLORER_UI_EXPORT"] = "true" if autoriser_export else "false"
@@ -128,55 +161,10 @@ if question:
         with st.chat_message("assistant"):
             with st.spinner("L’équipe analyse votre demande…"):
                 equipe = charger_equipe()
-                resultat = traiter_question(equipe, question, st.session_state.historique_equipe)
-
-            if resultat["bloquee"]:
-                st.warning(f"Message bloqué — {resultat['raison']}")
-                st.markdown(resultat["reponse"])   # ex. numéros d'urgence, raison du refus
-            elif resultat["raison"] == "erreur":
-                st.error(resultat["reponse"])
-                with st.expander("Détail technique"):
-                    st.code(resultat.get("erreur_detail", "Erreur inconnue"))
-            else:
-                st.markdown(resultat["reponse"])
-
-                meta1, meta2, meta3 = st.columns(3)
-                with meta1:
-                    st.caption(f"⏱️ {resultat.get('duree_secondes', 0):.2f} s")
-                with meta2:
-                    st.caption(f"🔎 {resultat.get('mode_rag', 'RAG')}")
-                with meta3:
-                    st.caption("🛡️ Garde-fous actifs")
-
-                if resultat["tokens"]:
-                    st.caption(f"Consommation de cette réponse : {resultat['tokens']} tokens")
-
-                st.download_button(
-                    "Télécharger la réponse en Markdown",
-                    data=resultat["reponse"],
-                    file_name="reponse-dataexplorer.md",
-                    mime="text/markdown",
-                    key=f"download-{len(st.session_state.historique_affiche)}",
-                )
-
-            if resultat["donnees_masquees"]:
-                st.caption("Données personnelles masquées avant analyse : " + ", ".join(resultat["donnees_masquees"]))
-
-            reponse_affichee = resultat["reponse"]
-
-        st.session_state.historique_affiche.append(("user", question))
-        st.session_state.historique_affiche.append(("assistant", reponse_affichee))
-        # L'équipe ne revoit que les questions qu'elle a traitées, sous leur forme masquée :
-        # ni message bloqué, ni donnée personnelle au tour suivant.
-        if not resultat["bloquee"]:
-            st.session_state.historique_equipe.append(
-                (resultat.get("question_transmise", question), reponse_affichee))
-
-        st.session_state.statistiques["questions"] += 1
-        if resultat["bloquee"]:
-            st.session_state.statistiques["bloquees"] += 1
-        else:
-            st.session_state.statistiques["temps_total"] += resultat.get("duree_secondes", 0)
+                resultat = traiter_question(equipe, question, historique_pour_equipe(echanges))
+            numero = len(echanges)
+            echanges.append(creer_echange(question, resultat))
+            afficher_reponse(resultat, numero)
 
 afficher_compteurs()
 
