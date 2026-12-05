@@ -17,12 +17,13 @@ inventée. Son guide interne (le corpus du RAG) est entièrement rédigé par le
 | Exigence | Ce que ça veut dire | Dans notre projet |
 |---|---|---|
 | **Une équipe CrewAI d'au moins 3 agents aux rôles distincts** | Plusieurs agents qui se répartissent le travail, chacun avec sa spécialité. C'est le cœur d'un système multi-agents. | 4 agents dans `assistant_donnees.py` : méthodologue, chercheur, analyste, rédacteur |
-| **Au moins un outil développé par le groupe, ou un serveur MCP** | Les agents doivent pouvoir agir (chercher, calculer…) avec des fonctions écrites par le groupe, pas seulement « parler ». | 6 outils dans `outils_donnees.py`, plus le serveur MCP data.gouv.fr en option |
-| **Une recherche documentaire (RAG) avec FAISS, sur un corpus constitué par le groupe** | Des documents écrits par le groupe, découpés et transformés en vecteurs dans un index FAISS. Les agents vont y chercher les passages utiles (module 08 du cours). | 5 documents dans `documents/`, l'index dans `index_faiss/`, l'outil `rechercher_guide` |
-| **Au moins un garde-fou** | Une protection automatique qui bloque ou corrige un comportement dangereux (module 07 du cours). | `garde_fous.py` : blocage à l'entrée (injection, urgence, recherche d'une personne), contrôle de la réponse finale |
-| **Une validation humaine pour les actions sensibles** | Avant une action qui modifie quelque chose, le programme demande l'accord de l'humain au lieu de laisser l'agent décider seul. | L'export d'un rapport demande « Autorisez-vous… ? (o/n) » |
-| **Des données exclusivement fictives** | Aucune vraie donnée personnelle, pour des raisons de RGPD. | La « Cellule Data Santé de Valmont » et son guide sont inventés. Les données data.gouv.fr sont publiques et ne concernent pas des personnes. |
-| **Une démonstration en direct** | Le jour de la présentation, le programme est lancé devant la classe avec des questions posées en direct. | Le scénario de démonstration ci-dessous (5 questions) |
+| **Au moins un outil développé par le groupe, ou un serveur MCP** | Les agents doivent pouvoir agir (chercher, calculer…) avec des fonctions écrites par le groupe, pas seulement « parler ». | 6 outils dans `outils_donnees.py` (recherche, description et agrégation côté serveur de fichiers data.gouv.fr, export), avec nouvel essai sur erreur passagère et cache de 10 minutes ; serveur MCP data.gouv.fr en option |
+| **Une recherche documentaire (RAG) avec FAISS, sur un corpus constitué par le groupe** | Des documents écrits par le groupe, découpés et transformés en vecteurs dans un index FAISS. Les agents vont y chercher les passages utiles (module 08 du cours). | 5 documents dans `documents/` (26 morceaux), l'index dans `index_faiss/`, l'outil `rechercher_guide` ; FAISS récupère les passages candidats, puis un cross-encoder les reclasse (activé par défaut) |
+| **Au moins un garde-fou** | Une protection automatique qui bloque ou corrige un comportement dangereux (module 07 du cours). | `garde_fous.py` : blocage à l'entrée (injection en français ou en anglais, urgence, recherche d'une personne, question vide ou trop longue), masquage des données personnelles (téléphone, e-mail, n° de sécurité sociale, IBAN, carte bancaire), contrôle de la réponse finale. Tests : `test_garde_fous.py` et `test_suivi_conversation.py` |
+| **Une validation humaine pour les actions sensibles** | Avant une action qui modifie quelque chose, le programme demande l'accord de l'humain au lieu de laisser l'agent décider seul. | L'export d'un rapport demande l'accord de l'utilisateur : « Autorisez-vous… ? (o/n) » dans le terminal, case « Autoriser les exports » dans l'interface web. Refus = aucun fichier écrit ; le rapport est masqué avant écriture |
+| **Des données exclusivement fictives** | Aucune vraie donnée personnelle, pour des raisons de RGPD. | La « Cellule Data Santé de Valmont » et son guide sont inventés. Les données data.gouv.fr sont publiques et agrégées, elles ne concernent pas des personnes. Les données personnelles tapées par erreur sont masquées avant l'envoi au LLM. |
+| **Une démonstration en direct** | Le jour de la présentation, le programme est lancé devant la classe avec des questions posées en direct. | Le scénario de démonstration ci-dessous (5 questions), dans l'interface Streamlit (`app_streamlit.py`, questions en boutons, compteurs en direct) ou dans le terminal |
+| **Une présentation : cas d'usage et architecture, démonstration, limites observées** | Expliquer le projet, le montrer, puis dire honnêtement ce qui ne marche pas encore (erreurs, coût en tokens, risques, protections). | `PRESENTATION.pptx` (12 slides) et `PRESENTATION.md` (même contenu, avec les notes de l'orateur) ; limites détaillées plus bas dans ce README |
 
 À confirmer avec le prof : le sujet utilise de vraies données publiques de data.gouv.fr. Elles ne sont pas personnelles et le sujet figure dans sa liste, mais une confirmation avant la présentation évite toute mauvaise surprise.
 
@@ -112,7 +113,7 @@ Découpage par section (`## `), 26 morceaux, modèle d'embedding NVIDIA `nemotro
 Prérequis : [uv](https://docs.astral.sh/uv/) et une clé API NVIDIA (build.nvidia.com).
 
 ```bash
-cd mini-projet
+cd Data-Explorer
 uv venv .venv --python 3.13
 source .venv/bin/activate
 uv pip install -r requirements.txt
@@ -197,6 +198,10 @@ Questions testées, dans cet ordre (environ 40 à 60 secondes par question) :
 | `config_llm.py` | Modèles NVIDIA pour CrewAI (repris du cours) |
 | `indexer_documents.py` | Construit l'index FAISS du corpus |
 | `test_garde_fous.py` | Tests des garde-fous et des outils, sans LLM |
+| `app_streamlit.py` | Interface web de démonstration |
+| `suivi_conversation.py` | Historique et compteurs de l'interface web |
+| `test_suivi_conversation.py` | Tests de l'historique et des compteurs, sans réseau |
+| `PRESENTATION.pptx`, `PRESENTATION.md` | Slides de la soutenance, et leur contenu avec les notes de l'orateur |
 | `documents/` | Corpus fictif de la cellule |
 | `exports/` | Rapports exportés (créé à la première validation) |
 
